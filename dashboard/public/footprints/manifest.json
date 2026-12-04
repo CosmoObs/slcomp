@@ -3,26 +3,45 @@
   "frame": "ICRS",
   "width": 2048,
   "height": 1024,
-  "generated_at": "2026-10-03T21:11:22.296223+00:00",
-  "source_notebook": "notebooks/footprints/footprints.ipynb",
+  "generated_at": "2026-12-04T13:42:09.842789+00:00",
+  "source_notebook": "notebooks/footprints/footprints.ipynb (commit e1f0703)",
   "mocpy_version": "0.20.0",
   "visualization": {
     "closing_radius_px": 12,
     "buffer_radius_px": 3,
     "gaussian_sigma_px": 3
   },
-  "note": "Smoothed and buffered visualizations of notebook MOCs; source coverage statistics are unchanged. Not exact survey selection functions.",
+  "note": "Smoothed and buffered visualizations of survey MOCs; labels name the release used by the catalog, and the coverage drawn when it differs; source coverage statistics are unchanged. Not exact survey selection functions.",
   "layers": [
     {
-      "id": "legacy",
-      "label": "Legacy DR8",
+      "id": "legacy-dr10",
+      "label": "DESI Legacy DR10",
       "groups": [
-        "surveys",
-        "photometry"
+        "surveys"
       ],
       "color": "#80a7ec",
-      "image": "legacy.webp",
-      "border": "legacy-border.webp",
+      "image": "legacy-dr10.webp",
+      "border": "legacy-dr10-border.webp",
+      "displayed_pixels": 1136815,
+      "operation": "extended",
+      "moc_order": 11,
+      "sky_fraction": 0.6748611132303873,
+      "sources": [
+        {
+          "source": "https://alasky.cds.unistra.fr/MocServer/query?get=moc&fmt=fits&ID=CDS/P/DESI-Legacy-Surveys/DR10/color",
+          "sha256": "3c6347e296511f5c6a3f39fd6fa482a50e40000a31ce5e8c94e08e72545d914c"
+        }
+      ]
+    },
+    {
+      "id": "legacy-dr9",
+      "label": "DESI Legacy DR9 (DR8 coverage)",
+      "groups": [
+        "photometry"
+      ],
+      "color": "#5f86d6",
+      "image": "legacy-dr9.webp",
+      "border": "legacy-dr9-border.webp",
       "displayed_pixels": 808827,
       "operation": "legacy",
       "moc_order": 11,
@@ -61,7 +80,7 @@
     },
     {
       "id": "hsc",
-      "label": "HSC DR2",
+      "label": "HSC PDR3",
       "groups": [
         "surveys",
         "photometry"
@@ -69,18 +88,38 @@
       "color": "#72d0cf",
       "image": "hsc.webp",
       "border": "hsc-border.webp",
-      "displayed_pixels": 37935,
+      "displayed_pixels": 74362,
       "operation": "combined",
-      "moc_order": 12,
-      "sky_fraction": 0.018411387999852497,
+      "moc_order": 11,
+      "sky_fraction": 0.03947939475377401,
       "sources": [
         {
-          "source": "local:CDS-P-HSC-DR2-wide-color-i-r-g_MOC.fits",
-          "sha256": "2b93e5d43bc6931f0606f367c8b9cfd3ff0e40cdb4f413c9d3f7324cd864e628"
+          "source": "source:hsc_pdr3_wide_moc.fits",
+          "sha256": "503e387eae0f342243349e03d9fa7569b393f77ce55c5bb4ad2896faaf66c05a"
         },
         {
-          "source": "local:CDS-P-HSC-DR2-deep-color-i-r-g_MOC.fits",
-          "sha256": "44ee03d96d8426cf95f005b287a9c27d84a485d738bb52cde885a530121c264f"
+          "source": "source:hsc_pdr3_dud_moc.fits",
+          "sha256": "bbe83d4952819e44119350f472adeef65503874bc02e78e374e22c3726e7a0f3"
+        }
+      ]
+    },
+    {
+      "id": "kids-dr4",
+      "label": "KiDS DR4 (J/A+A/649/A81 coverage)",
+      "groups": [
+        "surveys"
+      ],
+      "color": "#ed8694",
+      "image": "kids-dr4.webp",
+      "border": "kids-dr4-border.webp",
+      "displayed_pixels": 48211,
+      "operation": "extended",
+      "moc_order": 11,
+      "sky_fraction": 0.023609618345896408,
+      "sources": [
+        {
+          "source": "https://alasky.cds.unistra.fr/MocServer/query?get=moc&fmt=fits&ID=CDS/J/A%2BA/649/A81/all",
+          "sha256": "35948835be262fab70d342f0e9e40c699695a5021983fb29a222b3c4cf562253"
         }
       ]
     },
@@ -88,10 +127,9 @@
       "id": "kids",
       "label": "KiDS DR3",
       "groups": [
-        "surveys",
         "photometry"
       ],
-      "color": "#ed8694",
+      "color": "#c9606f",
       "image": "kids.webp",
       "border": "kids-border.webp",
       "displayed_pixels": 27773,
@@ -173,7 +211,7 @@
     },
     {
       "id": "sdss",
-      "label": "SDSS DR16",
+      "label": "SDSS DR17 (DR16 coverage)",
       "groups": [
         "photometry",
         "spectroscopy"
@@ -234,27 +272,27 @@
     },
     {
       "id": "ozdes",
-      "label": "OzDES DR1",
+      "label": "OzDES DR2",
       "groups": [
         "spectroscopy"
       ],
       "color": "#88caa5",
       "image": "ozdes.webp",
       "border": "ozdes-border.webp",
-      "displayed_pixels": 2088,
+      "displayed_pixels": 2401,
       "operation": "extended",
       "moc_order": 11,
-      "sky_fraction": 0.0007056196530659995,
+      "sky_fraction": 0.0008445382118225098,
       "sources": [
         {
-          "source": "J/MNRAS/472/273/ozdesdr1",
-          "sha256": "bc30e95748592b7b7f3e087c897027b91b513395b9d3159200a64b862d6ec1a3"
+          "source": "https://alasky.cds.unistra.fr/MocServer/query?get=moc&fmt=fits&ID=CDS/J/MNRAS/496/19/ozdesdr2",
+          "sha256": "ea2436b86d07095c532da41949cfcf4b16f9fb4328ac87a2b66f653e6e299ee9"
         }
       ]
     },
     {
       "id": "wigglez",
-      "label": "WiggleZ",
+      "label": "WiggleZ DR1",
       "groups": [
         "spectroscopy"
       ],
@@ -274,7 +312,7 @@
     },
     {
       "id": "2slaq",
-      "label": "2SLAQ",
+      "label": "2SLAQ QSO",
       "groups": [
         "spectroscopy"
       ],
@@ -314,7 +352,7 @@
     },
     {
       "id": "6df",
-      "label": "6dFGS",
+      "label": "6dFGS DR3",
       "groups": [
         "spectroscopy"
       ],
@@ -354,7 +392,7 @@
     },
     {
       "id": "ssrs",
-      "label": "SSRS",
+      "label": "SSRS2",
       "groups": [
         "spectroscopy"
       ],
@@ -394,27 +432,31 @@
     },
     {
       "id": "vipers",
-      "label": "VIPERS",
+      "label": "VIPERS PDR2",
       "groups": [
         "spectroscopy"
       ],
       "color": "#e6ad7b",
       "image": "vipers.webp",
       "border": "vipers-border.webp",
-      "displayed_pixels": 1233,
-      "operation": "extended",
+      "displayed_pixels": 1614,
+      "operation": "combined",
       "moc_order": 11,
-      "sky_fraction": 0.0003922581672668457,
+      "sky_fraction": 0.0006104111671447754,
       "sources": [
         {
-          "source": "J/A+A/562/A23/spectro",
-          "sha256": "b6679d04d956ca7b36f80be95fc6ee69a0c442a3feb90f4bb4407009473bb234"
+          "source": "https://alasky.cds.unistra.fr/MocServer/query?get=moc&fmt=fits&ID=CDS/J/A%2BA/609/A84/vipersw1",
+          "sha256": "db9e5b19d0d5c220f2da730a3f5bedac0518875c00ceee7bff24b470c273f20b"
+        },
+        {
+          "source": "https://alasky.cds.unistra.fr/MocServer/query?get=moc&fmt=fits&ID=CDS/J/A%2BA/609/A84/vipersw4",
+          "sha256": "2cd5515863e40f2edd0dd5174d966ecc1d16a07646d25dc26470737cb19a4074"
         }
       ]
     },
     {
       "id": "deep2",
-      "label": "DEEP2",
+      "label": "DEEP2 DR4",
       "groups": [
         "spectroscopy"
       ],
@@ -434,7 +476,7 @@
     },
     {
       "id": "zcosmos",
-      "label": "zCOSMOS",
+      "label": "zCOSMOS DR3",
       "groups": [
         "spectroscopy"
       ],
@@ -554,7 +596,7 @@
     },
     {
       "id": "cfa",
-      "label": "CfA",
+      "label": "CfA ZCAT",
       "groups": [
         "spectroscopy"
       ],
@@ -574,7 +616,7 @@
     },
     {
       "id": "vvds",
-      "label": "VVDS / VIMOS",
+      "label": "VVDS",
       "groups": [
         "spectroscopy"
       ],

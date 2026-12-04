@@ -149,7 +149,7 @@ const App: React.FC = () => {
       <AppBar position="static" elevation={0}>
         <Toolbar sx={{ gap: 2, maxWidth: 1440, width: '100%', mx: 'auto', px: { xs: 2, md: 4 } }}>
           <Box component="img" src={`${import.meta.env.BASE_URL}slcomp.webp`} alt="SLComp" sx={{ width: 88, height: 38, objectFit: 'contain' }} />
-          <Typography variant="subtitle1" sx={{ flex: 1, fontWeight: 600 }}>LaStBeRu Explorer</Typography>
+          <Box sx={{ flex: 1 }} />
           <Tooltip title="View repository on GitHub">
             <IconButton component="a" href="https://github.com/CosmoObs/slcomp" target="_blank" rel="noopener noreferrer" aria-label="View repository on GitHub">
               <GitHubIcon fontSize="small" />
@@ -158,7 +158,7 @@ const App: React.FC = () => {
         </Toolbar>
       </AppBar>
       <Container maxWidth={false} component="main" sx={{ maxWidth: 1440, px: { xs: 2, md: 4 }, py: { xs: 3, md: 4 } }}>
-        <Typography variant="h4" sx={{ mb: 3 }}>Explore LaStBeRu objects</Typography>
+        <Typography variant="h4" sx={{ mb: 3 }}>Explore LaStBeRu Systems</Typography>
 
         {anyError && <Alert severity="error" sx={{ mb: 2 }}>Could not load catalog data. {String(anyError)}</Alert>}
         <Box sx={{ mb: 3 }}>

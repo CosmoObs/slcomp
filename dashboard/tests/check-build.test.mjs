@@ -48,7 +48,7 @@ test('build validation rejects missing, duplicate and unexpected footprint IDs',
   for (const layers of variants) {
     await writeFile(join(directory, 'footprints/manifest.json'), JSON.stringify({ ...manifest, layers }));
     await assert.rejects(run(process.execPath, [checker, directory]), error =>
-      error.stderr.includes('Footprint manifest must contain exactly the expected 28 layers'));
+      error.stderr.includes('Footprint manifest must contain exactly the expected 30 layers'));
   }
 });
 

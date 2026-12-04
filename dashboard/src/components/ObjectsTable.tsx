@@ -40,7 +40,7 @@ export const ObjectsTable: React.FC<Props> = memo(({ results: items, onSelect, s
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600, color: isSelected ? 'primary.main' : 'text.primary' }}>{item.JNAME}</Typography>
           <Typography variant="caption" color="text.secondary" noWrap component="div">
-            {matchedName ? <Box component="span" sx={{ color: 'primary.light' }}>{matchedName}</Box> : `RA ${coordinate(item.RA)} · DEC ${coordinate(item.DEC)}`}
+            {matchedName ? <Box component="span" sx={{ color: 'primary.light' }}>{matchedName}</Box> : `RA ${coordinate(item.RA)}, DEC ${coordinate(item.DEC)}`}
           </Typography>
         </Box>
         {separation !== null && <Typography variant="caption" sx={{ fontFamily: 'monospace', ml: 1, flexShrink: 0 }}>{formatSeparation(separation)}</Typography>}

@@ -128,7 +128,7 @@ repository subpath and trailing slash when publishing.
 
 ## Sky coverage layers
 
-The map's **Layers** menu groups 28 MOC overlays into imaging surveys,
+The map's **Layers** menu groups 30 MOC overlays into imaging surveys,
 photometry and spectroscopy, with independent survey toggles. Layers start off
 and use bright outlines by default; the menu also offers an area view at 45%
 opacity. They do not filter catalog objects, and share the map's pan/zoom transform.
@@ -139,10 +139,16 @@ one texture. The pulse uses a small drawing region at at most 30 fps, pauses
 outside the viewport or in a hidden tab, and stops if the selected point is off
 screen. Canvas pixel ratio is capped at 2.
 
-The versioned files in `public/footprints/` render the executable MOC definitions
-from `notebooks/footprints/footprints.ipynb`, including its `.extended()` operations.
-Labels follow the actual loaded releases, rather than the notebook's prose.
-These are visualizations of catalog/HiPS MOC coverage, not exact survey selection
+The versioned files in `public/footprints/` follow the MOC definitions of
+`notebooks/footprints/footprints.ipynb` (commit e1f0703), including its
+`.extended()` operations. Each label names the release the catalog uses: DESI
+Legacy DR10 and KiDS DR4 for the cutouts, DESI Legacy DR9 and KiDS DR3 for the
+photometric cross-match, HSC PDR3, SDSS DR17, OzDES DR2 and VIPERS PDR2. Where
+no MOC of that release exists, the label also names the coverage drawn: DR8
+(VII/292) for DESI Legacy DR9, DR16 imaging (V/154) for SDSS DR17, and the KiDS
+DR4 source catalogue J/A+A/649/A81 for KiDS DR4. HSC PDR3 uses the HEALPix
+order-11 cells of `pdr3_{wide,dud}.mosaic_hpx11` from the HSC CAS, kept in
+`footprint-sources/`. These are visualizations of catalog/HiPS MOC coverage, not exact survey selection
 functions. Display masks at 2048×1024 use disk closing (12 px), a small buffer
 (3 px), and Gaussian smoothing (sigma 3 px) to join nearby fragments and round
 contours. Smoothing is applied only to the display assets, clipped to the sky
@@ -157,8 +163,10 @@ python prepare_footprints.py
 python prepare_footprints.py --offline
 ```
 
-Raw downloaded FITS remain in the ignored `.cache/footprints/`; local HSC and
-DELVE FITS are read from the notebook's directory. A failed source download or
+Raw downloaded FITS remain in the ignored `.cache/footprints/`; the HSC PDR3 MOCs
+are read from `footprint-sources/` and DELVE from the notebook's directory. New
+sources use the CDS MocServer, since the VizieR `viz-bin/moc` service was down on
+2026-12-04. A failed source download or
 empty rendered mask aborts regeneration; retain the previously published assets.
 Regular npm/GitHub Pages builds copy the versioned overlays without running this
 script or adding Python dependencies.

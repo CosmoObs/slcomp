@@ -11,7 +11,7 @@ const dataFiles = await readdir(`${directory}/data`);
 for (const source of ['database.json', 'consolidated_database.json', 'cutouts.json']) assert(!dataFiles.includes(source), `Redundant source ${source} must not ship`);
 const manifest = JSON.parse(await readFile(`${directory}/footprints/manifest.json`));
 const expectedLayerIds = [
-  'legacy', 'des', 'hsc', 'kids', 'rcslens', 'cs82', 'cfhtlens', 'sdss',
+  'legacy-dr10', 'legacy-dr9', 'des', 'hsc', 'kids-dr4', 'kids', 'rcslens', 'cs82', 'cfhtlens', 'sdss',
   'delve', 'gama', 'ozdes', 'wigglez', '2slaq', '2df', '6df', 'lamost',
   'ssrs', 'lcrs', 'vipers', 'deep2', 'zcosmos', 'cnoc', 'ages', 'mgc',
   '2mrs', 'pscz', 'cfa', 'vvds',
@@ -19,7 +19,7 @@ const expectedLayerIds = [
 assert.deepEqual(
   manifest.layers.map(layer => layer.id).sort(),
   expectedLayerIds.sort(),
-  'Footprint manifest must contain exactly the expected 28 layers',
+  'Footprint manifest must contain exactly the expected 30 layers',
 );
 for (const layer of manifest.layers) {
   for (const key of ['image', 'border']) {

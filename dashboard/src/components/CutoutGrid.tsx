@@ -41,7 +41,7 @@ const CutoutCard: React.FC<{ record: CutoutRecord }> = memo(({ record }) => {
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              alt={`${record.JNAME} · ${record.survey} · ${record.band}`}
+              alt={`${record.JNAME}, ${record.survey}, ${record.band}`}
               onLoad={() => setState('loaded')}
               onError={() => setState('error')}
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', opacity: state === 'loaded' ? 1 : 0 }}

@@ -11,6 +11,7 @@ import io
 import json
 from pathlib import Path
 import time
+from urllib.parse import quote
 from urllib.request import urlopen
 
 import astropy.units as u
@@ -21,6 +22,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 ROOT = Path(__file__).resolve().parent
 LOCAL = ROOT.parent / 'notebooks/footprints/data/mocs'
+SOURCES = ROOT / 'footprint-sources'
 CACHE = ROOT / '.cache/footprints'
 OUTPUT = ROOT / 'public/footprints'
 WIDTH, HEIGHT = 2048, 1024
@@ -41,50 +43,71 @@ def smooth_coverage(pixels, valid):
     rounded = gaussian_filter(buffered.astype(np.float32), SMOOTHING_SIGMA) >= .5
     return (rounded[padding:-padding, padding:-padding] & valid).astype(np.uint8)
 
-# The executable notebook cells are authoritative. Its prose mentions newer
-# releases (e.g. Legacy DR9 / SDSS DR17), but the plotted MOCs are DR8 / DR16.
+# Labels name the release used by the catalog (cutouts, photometric or spectroscopic
+# cross-match). Where no MOC of that release exists, the label names the coverage drawn.
+# CDS viz-bin/moc was down on 2026-12-04; new sources use the CDS MocServer.
+MOCSERVER = 'https://alasky.cds.unistra.fr/MocServer/query?get=moc&fmt=fits&ID='
+
+
+def mocserver(identifier):
+    return MOCSERVER + quote(identifier, safe='/')
+
+
+LEGACY_DR8 = ['https://cdsarc.cds.unistra.fr/ftp/VII/292/tab_7292_1_VII_292_north.moc.fits',
+              'https://cdsarc.cds.unistra.fr/ftp/VII/292/tab_7292_2_VII_292_south.moc.fits']
 SPECS = [
-    ('legacy', 'Legacy DR8', ['surveys', 'photometry'], '#80a7ec', 'legacy', [
-        'https://cdsarc.cds.unistra.fr/ftp/VII/292/tab_7292_1_VII_292_north.moc.fits',
-        'https://cdsarc.cds.unistra.fr/ftp/VII/292/tab_7292_2_VII_292_south.moc.fits']),
+    # Cutouts: DESI Legacy DR10 (HiPS coverage of the DR10 colour images).
+    ('legacy-dr10', 'DESI Legacy DR10', ['surveys'], '#80a7ec', 'extended', [mocserver('CDS/P/DESI-Legacy-Surveys/DR10/color')]),
+    # Photometric cross-match: DESI Legacy DR9, which is not in VizieR; DR8 (VII/292) covers the same sky.
+    ('legacy-dr9', 'DESI Legacy DR9 (DR8 coverage)', ['photometry'], '#5f86d6', 'legacy', LEGACY_DR8),
     ('des', 'DES DR2', ['surveys', 'photometry'], '#85c89a', 'extended', ['II/371/des_dr2']),
-    ('hsc', 'HSC DR2', ['surveys', 'photometry'], '#72d0cf', 'combined', [
-        'local:CDS-P-HSC-DR2-wide-color-i-r-g_MOC.fits', 'local:CDS-P-HSC-DR2-deep-color-i-r-g_MOC.fits']),
-    ('kids', 'KiDS DR3', ['surveys', 'photometry'], '#ed8694', 'extended', ['II/347/kids_dr3']),
+    # HSC PDR3: HEALPix order-11 cells of pdr3_wide/pdr3_dud.mosaic_hpx11, from the HSC CAS
+    # (notebooks/footprints, commit e1f0703, data/hscReleaseQuery.py).
+    ('hsc', 'HSC PDR3', ['surveys', 'photometry'], '#72d0cf', 'combined', [
+        'source:hsc_pdr3_wide_moc.fits', 'source:hsc_pdr3_dud_moc.fits']),
+    # Cutouts: KiDS DR4.0 tiles. No MOC of the DR4 release exists; the KiDS DR4 source
+    # catalogue of Nakoneczny et al. (2021) covers it.
+    ('kids-dr4', 'KiDS DR4 (J/A+A/649/A81 coverage)', ['surveys'], '#ed8694', 'extended', [mocserver('CDS/J/A+A/649/A81/all')]),
+    # Photometric cross-match: KiDS DR3.
+    ('kids', 'KiDS DR3', ['photometry'], '#c9606f', 'extended', ['II/347/kids_dr3']),
     ('rcslens', 'RCSLenS', ['surveys'], '#bd99df', 'extended', ['J/A+A/584/A44/table3']),
     ('cs82', 'CS82', ['surveys', 'photometry'], '#dfd283', 'extended', ['J/A+A/578/A79/tablea1']),
     ('cfhtlens', 'CFHTLenS / CFHTLS', ['surveys', 'photometry'], '#eba56e', 'cfht', ['II/317/cfhtls_w', 'II/317/cfhtls_d']),
-    ('sdss', 'SDSS DR16', ['photometry', 'spectroscopy'], '#adb7c6', 'extended', ['V/154/sdss16']),
+    # SDSS DR17 photometry and spectra; DR17 has no new imaging after DR16 (V/154).
+    ('sdss', 'SDSS DR17 (DR16 coverage)', ['photometry', 'spectroscopy'], '#adb7c6', 'extended', ['V/154/sdss16']),
     ('delve', 'DELVE DR2', ['photometry'], '#dca1d3', 'raw', ['local:moc_delve_objects.fits']),
 ]
-for sid, label, table, color in [
-    ('gama', 'GAMA DR3', 'J/MNRAS/474/3875/gamadr3', '#8aa4ed'),
-    ('ozdes', 'OzDES DR1', 'J/MNRAS/472/273/ozdesdr1', '#88caa5'),
-    ('wigglez', 'WiggleZ', 'J/MNRAS/401/1429/wigglez1', '#bd99df'),
-    ('2slaq', '2SLAQ', 'J/MNRAS/392/19/2slaqqso', '#ee8796'),
-    ('2df', '2dFGRS', 'VII/250/2dfgrs', '#d7d07e'),
-    ('6df', '6dFGS', 'VII/259/spectra', '#aa9bdf'),
-    ('lamost', 'LAMOST DR7 LRS', 'V/156/dr7lrs', '#dc8e83'),
-    ('ssrs', 'SSRS', 'J/AJ/116/1/galaxies', '#72c8d6'),
-    ('lcrs', 'LCRS', 'VII/203/catalog', '#a9b4c1'),
-    ('vipers', 'VIPERS', 'J/A+A/562/A23/spectro', '#e6ad7b'),
-    ('deep2', 'DEEP2', 'III/268/deep2all', '#80baca'),
-    ('zcosmos', 'zCOSMOS', 'J/ApJ/753/121/table5', '#bd92ca'),
-    ('cnoc', 'CNOC2', 'J/ApJS/129/475/cnoc0223', '#b1ba78'),
-    ('ages', 'AGES', 'J/ApJS/200/8/table2', '#87bfa6'),
-    ('mgc', 'MGC', 'VII/240/mgczcat', '#86a8df'),
-    ('2mrs', '2MRS', 'J/ApJS/199/26/table3', '#e1838a'),
-    ('pscz', 'PSCz', 'VII/221/pscz', '#dfb481'),
-    ('cfa', 'CfA', 'VII/193/zcat', '#83acdb'),
+for sid, label, tables, color in [
+    ('gama', 'GAMA DR3', ['J/MNRAS/474/3875/gamadr3'], '#8aa4ed'),
+    ('ozdes', 'OzDES DR2', [mocserver('CDS/J/MNRAS/496/19/ozdesdr2')], '#88caa5'),
+    ('wigglez', 'WiggleZ DR1', ['J/MNRAS/401/1429/wigglez1'], '#bd99df'),
+    ('2slaq', '2SLAQ QSO', ['J/MNRAS/392/19/2slaqqso'], '#ee8796'),
+    ('2df', '2dFGRS', ['VII/250/2dfgrs'], '#d7d07e'),
+    ('6df', '6dFGS DR3', ['VII/259/spectra'], '#aa9bdf'),
+    ('lamost', 'LAMOST DR7 LRS', ['V/156/dr7lrs'], '#dc8e83'),
+    ('ssrs', 'SSRS2', ['J/AJ/116/1/galaxies'], '#72c8d6'),
+    ('lcrs', 'LCRS', ['VII/203/catalog'], '#a9b4c1'),
+    ('vipers', 'VIPERS PDR2', [mocserver('CDS/J/A+A/609/A84/vipersw1'), mocserver('CDS/J/A+A/609/A84/vipersw4')], '#e6ad7b'),
+    ('deep2', 'DEEP2 DR4', ['III/268/deep2all'], '#80baca'),
+    # zCOSMOS-bright DR3 (20k); the group catalogue built from it gives the coverage.
+    ('zcosmos', 'zCOSMOS DR3', ['J/ApJ/753/121/table5'], '#bd92ca'),
+    ('cnoc', 'CNOC2', ['J/ApJS/129/475/cnoc0223'], '#b1ba78'),
+    ('ages', 'AGES', ['J/ApJS/200/8/table2'], '#87bfa6'),
+    ('mgc', 'MGC', ['VII/240/mgczcat'], '#86a8df'),
+    ('2mrs', '2MRS', ['J/ApJS/199/26/table3'], '#e1838a'),
+    ('pscz', 'PSCz', ['VII/221/pscz'], '#dfb481'),
+    ('cfa', 'CfA ZCAT', ['VII/193/zcat'], '#83acdb'),
 ]:
-    SPECS.append((sid, label, ['spectroscopy'], color, 'extended', [table]))
-SPECS.append(('vvds', 'VVDS / VIMOS', ['spectroscopy'], '#e0ca7e', 'vvds', [
+    SPECS.append((sid, label, ['spectroscopy'], color, 'combined' if len(tables) == 2 else 'extended', tables))
+SPECS.append(('vvds', 'VVDS', ['spectroscopy'], '#e0ca7e', 'vvds', [
     f'J/A+A/559/A14/{table}' for table in ('cdfsdeep', 'f02deep', 'f02udeep', 'f10wide', 'f14wide', 'f22wide')]))
 
 
 def source_path(source, offline):
     if source.startswith('local:'):
         return LOCAL / source[6:]
+    if source.startswith('source:'):
+        return SOURCES / source[7:]
     path = CACHE / (hashlib.sha256(source.encode()).hexdigest()[:20] + '.fits')
     if path.exists():
         return path
@@ -178,16 +201,17 @@ def main():
         print(f'{label}: {moc.sky_fraction:.6f} of sky, {pixels.sum()} displayed pixels', flush=True)
     manifest = dict(projection='Mollweide', frame='ICRS', width=WIDTH, height=HEIGHT,
                     generated_at=datetime.now(timezone.utc).isoformat(),
-                    source_notebook='notebooks/footprints/footprints.ipynb', mocpy_version='0.20.0',
+                    source_notebook='notebooks/footprints/footprints.ipynb (commit e1f0703)', mocpy_version='0.20.0',
                     visualization=dict(closing_radius_px=CLOSING_RADIUS, buffer_radius_px=BUFFER_RADIUS, gaussian_sigma_px=SMOOTHING_SIGMA),
-                    note='Smoothed and buffered visualizations of notebook MOCs; source coverage statistics are unchanged. Not exact survey selection functions.',
+                    note='Smoothed and buffered visualizations of survey MOCs; labels name the release used by the catalog, and the coverage drawn when it differs; source coverage statistics are unchanged. Not exact survey selection functions.',
                     layers=layers)
     # Do not overwrite versioned assets until every source and mask succeeds.
     for name, data in rendered.items():
         (OUTPUT / name).write_bytes(data)
-    for sid, *_ in SPECS:
-        for name in (f'{sid}.png', f'{sid}-border.png'):
-            (OUTPUT / name).unlink(missing_ok=True)
+    # Remove overlays of layers that are no longer defined.
+    for path in OUTPUT.iterdir():
+        if path.suffix in ('.png', '.webp') and path.name not in rendered:
+            path.unlink()
     (OUTPUT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 
 

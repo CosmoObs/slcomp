@@ -19,7 +19,8 @@ interface Props {
   width?: number;
   onSelect: (jname: string) => void;
   selected: string;
-  onSurprise: () => void;
+  // Drawn and clickable only when a handler is given.
+  onSurprise?: () => void;
 }
 
 interface ProjectedPoint {
@@ -163,6 +164,7 @@ export const SkyMap: React.FC<Props> = memo(({ objects, height = 360, width = 60
   const [isProjecting, setIsProjecting] = useState(false);
   const [footprintImages, setFootprintImages] = useState<FootprintImage[]>([]);
   const [footprintOpacity, setFootprintOpacity] = useState(0.95);
+  const showSurprise = !!onSurprise;
   const onSurpriseRef = useRef(onSurprise);
   useEffect(() => { onSurpriseRef.current = onSurprise; }, [onSurprise]);
   const surprisePoint = useMemo(() => projectMainThread([{ JNAME: '__surprise__', ...SURPRISE_LOCATION }])[0], []);
@@ -246,10 +248,12 @@ export const SkyMap: React.FC<Props> = memo(({ objects, height = 360, width = 60
       path.moveTo(point.x + radius, point.y);
       path.arc(point.x, point.y, radius, 0, Math.PI * 2);
     }
-    path.moveTo(surprisePoint.x + radius, surprisePoint.y);
-    path.arc(surprisePoint.x, surprisePoint.y, radius, 0, Math.PI * 2);
+    if (showSurprise) {
+      path.moveTo(surprisePoint.x + radius, surprisePoint.y);
+      path.arc(surprisePoint.x, surprisePoint.y, radius, 0, Math.PI * 2);
+    }
     return path;
-  }, [pts, selected, transform.baseScaleX, zoom, surprisePoint]);
+  }, [pts, selected, transform.baseScaleX, zoom, surprisePoint, showSurprise]);
 
   // Index pts by JNAME so the overlay's per-frame lookup is O(1).
   const pointByJname = useMemo(() => {
@@ -549,7 +553,7 @@ export const SkyMap: React.FC<Props> = memo(({ objects, height = 360, width = 60
       const star = surprisePoint;
       const starX = centerX + star.x * baseScaleX * z;
       const starY = centerY + star.y * baseScaleY * z;
-      if (Math.hypot(starX - x, starY - y) < 8) { onSurpriseRef.current(); return; }
+      if (onSurpriseRef.current && Math.hypot(starX - x, starY - y) < 8) { onSurpriseRef.current(); return; }
       let best: ProjectedPoint | null = null;
       let bestD = 9e9;
       for (const p of ptsRef.current) {

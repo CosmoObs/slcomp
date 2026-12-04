@@ -61,7 +61,7 @@ const SimpleTable: React.FC<SimpleTableProps> = ({ rows }) => {
 
   return (
     <Box sx={{ width: '100%', borderTop: '1px solid #2b333e', borderRadius: 0, overflow: 'hidden' }}>
-      <TableContainer sx={{ maxHeight: 480 }}>
+      <TableContainer sx={{ maxHeight: { xs: 400, md: '60vh' } }}>
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>

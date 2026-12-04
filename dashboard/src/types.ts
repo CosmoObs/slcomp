@@ -12,12 +12,7 @@ export interface CutoutRecord {
   JNAME: string;
   survey: string;
   band: string;
+  processing?: string;
+  is_rgb?: boolean;
   file_path: string;
 }
-
-export interface DictionaryEntry {
-  JNAME?: string[] | string;
-  [key: string]: unknown;
-}
-
-export type Dictionary = Record<string, DictionaryEntry>;

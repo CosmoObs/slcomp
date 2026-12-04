@@ -41,16 +41,16 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_*.py'
       - run: npm ci
       - run: npm run check
-      - name: Prepare data from MinIO
+      - name: Prepare data from the S3 bucket
         env:
-          MINIO_ENDPOINT_URL: ${{ secrets.MINIO_ENDPOINT_URL }}
-          MINIO_ACCESS_KEY: ${{ secrets.MINIO_ACCESS_KEY }}
-          MINIO_SECRET_KEY: ${{ secrets.MINIO_SECRET_KEY }}
+          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
         run: python prepare_data.py
       - name: Build for GitHub Pages
         env:
           BASE_PATH: /slcomp/
-          VITE_MINIO_ENDPOINT: ${{ secrets.VITE_MINIO_ENDPOINT }}
+          VITE_S3_ENDPOINT: ${{ secrets.VITE_S3_ENDPOINT }}
         run: npm run build
       - name: Verify build artifacts
         run: node scripts/check-build.mjs

@@ -59,6 +59,9 @@ test('angles parse degrees and sexagesimal', () => {
   assert.equal(parseAngle('150.1191', 'ra'), 150.1191);
   assert.equal(parseAngle('10:00:00', 'ra'), 150);
   assert.equal(parseAngle('10h00m30s', 'ra'), 150.125);
+  assert.equal(parseAngle('12°30\'', 'ra'), 12.5);
+  assert.equal(parseAngle('12d30m', 'ra'), 12.5);
+  assert.equal(parseAngle('12h30m', 'ra'), 187.5);
   assert.equal(parseAngle('-00 30 00', 'dec'), -0.5);
   assert.equal(parseAngle('+02:12:36', 'dec'), 2.21);
   assert.equal(parseAngle('12°30\'', 'dec'), 12.5);

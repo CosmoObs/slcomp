@@ -9,7 +9,8 @@ export const RADIUS_UNITS = { arcsec: 1, arcmin: 60, deg: 3600 };
 export const normalizeName = value => String(value).toLowerCase().replace(/[\s_]+/g, '');
 
 // Degrees ("150.1", "150.1d") or sexagesimal ("10:00:24.5", "10h00m24.5s",
-// "+02 12 30"). Sexagesimal RA is in hours, Dec in degrees. Returns null when invalid.
+// "+02 12 30"). Sexagesimal RA is in hours unless marked in degrees ("150°07'",
+// "150d07m"); Dec is in degrees. Returns null when invalid.
 export function parseAngle(input, kind) {
   const text = String(input ?? '').trim();
   if (!text) return null;
@@ -23,7 +24,8 @@ export function parseAngle(input, kind) {
   if (parts.length < 2 || parts.length > 3 || parts.some(part => !/^\d+(\.\d*)?$/.test(part))) return null;
   const [major, minutes, seconds = 0] = parts.map(Number);
   if (minutes >= 60 || seconds >= 60) return null;
-  const value = sign * (major + minutes / 60 + seconds / 3600) * (kind === 'ra' ? 15 : 1);
+  const hours = kind === 'ra' && !/[dº°]/i.test(text);
+  const value = sign * (major + minutes / 60 + seconds / 3600) * (hours ? 15 : 1);
   return inRange(value);
 }
 

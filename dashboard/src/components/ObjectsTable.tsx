@@ -2,14 +2,10 @@ import React, { useMemo, useCallback, memo } from 'react';
 import { Box, ButtonBase, Paper, Typography, useMediaQuery, useTheme } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { VirtualizedList } from './VirtualizedList';
-
-interface SkyObject {
-  JNAME: string;
-  [key: string]: unknown;
-}
+import type { SearchResult } from '../catalogSearch';
 
 interface Props {
-  objects: SkyObject[];
+  results: SearchResult[];
   onSelect: (jname: string) => void;
   selected: string;
   height?: number;
@@ -17,15 +13,15 @@ interface Props {
 
 const ROW_HEIGHT = 64;
 const coordinate = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(4)}°` : '—';
+const formatSeparation = (arcsec: number) => arcsec < 60 ? `${arcsec.toFixed(1)}″` : arcsec < 3600 ? `${(arcsec / 60).toFixed(2)}′` : `${(arcsec / 3600).toFixed(2)}°`;
 
-export const ObjectsTable: React.FC<Props> = memo(({ objects, onSelect, selected, height = 540 }) => {
-  const items = useMemo(() => objects.filter(o => !!o?.JNAME), [objects]);
-  const selectedIndex = useMemo(() => items.findIndex(o => o.JNAME === selected), [items, selected]);
+export const ObjectsTable: React.FC<Props> = memo(({ results: items, onSelect, selected, height = 540 }) => {
+  const selectedIndex = useMemo(() => items.findIndex(r => r.object.JNAME === selected), [items, selected]);
   const isDesktop = useMediaQuery(useTheme().breakpoints.up('md'));
   const panelHeight = isDesktop ? height : Math.min(320, 68 + (items.length || 2) * ROW_HEIGHT);
   const listHeight = panelHeight - 68;
 
-  const renderItem = useCallback((item: SkyObject) => {
+  const renderItem = useCallback(({ object: item, matchedName, separation }: SearchResult) => {
     const isSelected = item.JNAME === selected;
     return (
       <ButtonBase
@@ -43,14 +39,17 @@ export const ObjectsTable: React.FC<Props> = memo(({ objects, onSelect, selected
       >
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600, color: isSelected ? 'primary.main' : 'text.primary' }}>{item.JNAME}</Typography>
-          <Typography variant="caption" color="text.secondary">RA {coordinate(item.RA)} · DEC {coordinate(item.DEC)}</Typography>
+          <Typography variant="caption" color="text.secondary" noWrap component="div">
+            {matchedName ? <Box component="span" sx={{ color: 'primary.light' }}>{matchedName}</Box> : `RA ${coordinate(item.RA)} · DEC ${coordinate(item.DEC)}`}
+          </Typography>
         </Box>
-        <ChevronRightIcon sx={{ fontSize: 18, color: isSelected ? 'primary.main' : 'text.secondary', ml: 1 }} />
+        {separation !== null && <Typography variant="caption" sx={{ fontFamily: 'monospace', ml: 1, flexShrink: 0 }}>{formatSeparation(separation)}</Typography>}
+        <ChevronRightIcon sx={{ fontSize: 18, color: isSelected ? 'primary.main' : 'text.secondary', ml: 1, flexShrink: 0 }} />
       </ButtonBase>
     );
   }, [onSelect, selected]);
 
-  const itemKey = useCallback((item: SkyObject) => item.JNAME, []);
+  const itemKey = useCallback((item: SearchResult) => item.object.JNAME, []);
 
   return (
     <Paper component="section" aria-label="Catalog results" sx={{ overflow: 'hidden', height: panelHeight, borderRight: { md: '1px solid #2b333e' }, borderBottom: { xs: '1px solid #2b333e', md: 0 }, borderRadius: 0, pr: { md: 2 } }}>
@@ -64,7 +63,7 @@ export const ObjectsTable: React.FC<Props> = memo(({ objects, onSelect, selected
       {items.length === 0 ? (
         <Box sx={{ p: 3 }}>
           <Typography variant="body2" sx={{ mb: 1 }}>No matching objects</Typography>
-          <Typography variant="body2" color="text.secondary">Try another JNAME or adjust your filters.</Typography>
+          <Typography variant="body2" color="text.secondary">Try another name, reference or radius, or adjust your filters.</Typography>
         </Box>
       ) : (
         <VirtualizedList items={items} renderItem={renderItem} itemHeight={ROW_HEIGHT} containerHeight={listHeight} scrollToIndex={selectedIndex} itemKey={itemKey} />

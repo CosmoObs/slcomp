@@ -1,5 +1,34 @@
 # Dashboard performance review
 
+## Update for the 30,824-system catalog (2026-12-04)
+
+Measured locally on the production build with real data, headless Chromium
+1440×1000 and Node 26; not mobile hardware.
+
+| Item | Value |
+| --- | ---: |
+| `catalog.json` (search index) | 8.7 MB, 1.16 MB gzip |
+| Detail shard, average of 256 | 421 KB, 45 KB gzip |
+| Catalog ready after page load (local server) | 1.1 s |
+| Search index build, once | 35 ms |
+| One filter pass (name, reference, cone, facets) | 2–7 ms |
+| One image request through zrok (RustFS) | about 0.6 s |
+
+The index grew from 3.6 MB because it now holds every record name, reference
+indexes, classes and surveys for search; the source `dictionary.json` (2 MB) is
+gone. A columnar layout saved 16% after gzip and did not parse faster, so the
+row layout stays. Shards drop empty cells.
+
+Filtering stays in JavaScript: at this size a pass takes a few milliseconds, and
+published comparisons find WebAssembly gains mainly for large buffers or heavy
+computation, with data-copy costs at the JS boundary. Images were the slow part:
+the cutout `fetch()` sent a custom header, its CORS preflight failed (the bucket
+sends no CORS headers) and the card then loaded the same URL with `<img>`. Images
+now load once with `<img loading="lazy">`. The measurements below describe the
+2026-10-03 build against the MinIO bucket.
+
+## Review of 2026-10-03
+
 Checked on 2026-10-03 with production Vite builds, local HTTP and headless
 Chromium at 1440×1100. The baseline was the staged dashboard before the
 performance changes, using the same input catalogs. These measurements describe

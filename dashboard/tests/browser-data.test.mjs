@@ -17,25 +17,34 @@ async function fixture(t, files) {
   return directory;
 }
 
-test('export preserves literature records and source order while deriving first available summaries', async t => {
-  const rows = [
-    { JNAME: 'J0001', RA: null, DEC: '-20', z_L: '', Grade: 'A', reference: 'first' },
-    { JNAME: 'J0002', RA: 0, DEC: 0, z_L: 0 },
-    { JNAME: 'J0001', RA: '10.5', DEC: -21, z_L: '0.3', Grade: 'B', reference: 'second' },
-    { JNAME: 'J0001', RA: 100, z_L: 2.5, interval: '[1,2]', reference: 'third' }
+test('export builds search summaries from records, consolidated values and cutouts', async t => {
+  const database = [
+    { JNAME: 'J0001', RA: 10.5, DEC: -20, z_L: 0.2, Original_ID: 'HSCJ0001', Alternative_Name: 'SDSS J0001; RX J0001', Reference: 'B et al. (2020) - doi:b', Grade: null },
+    { JNAME: 'J0002', RA: 0, DEC: 0, z_L: null, Original_ID: 'J0002', Alternative_Name: null, Reference: 'A et al. (2019) - doi:a' },
+    { JNAME: 'J0001', RA: 10.5, DEC: -20, z_L: 0.25, Original_ID: 'HSCJ0001', Alternative_Name: '', Reference: 'A et al. (2019) - doi:a' }
   ];
-  const consolidated = [{ JNAME: 'J0001', value: 'source text' }];
-  const cutouts = [{ JNAME: 'J0001', file_path: 'one.png' }, { JNAME: 'J0001', file_path: 'two.jpeg' }];
-  const directory = await fixture(t, { database: rows, consolidated_database: consolidated, cutouts });
+  const consolidated = [{ JNAME: 'J0001', RA: 10.6, DEC: -20.1, z_L: 0.3, z_S: null, System_Class: 'lens candidate', Lens_Type: 'GALAXY', Source_Type: null }];
+  const cutouts = [
+    { JNAME: 'J0001', survey: 'HSC', band: 'g', file_path: 'one.png' },
+    { JNAME: 'J0001', survey: 'DES', band: 'lsb', file_path: 'two.jpeg' }
+  ];
+  const directory = await fixture(t, { database, consolidated_database: consolidated, cutouts });
   await run(process.execPath, [exporter, directory]);
   const catalog = JSON.parse(await readFile(join(directory, 'catalog.json')));
+  assert.deepEqual(catalog.references, ['B et al. (2020) - doi:b', 'A et al. (2019) - doi:a']);
   assert.deepEqual(catalog.objects, [
-    { JNAME: 'J0001', RA: 10.5, DEC: -20, z_L: .3, z_S: null, recordCount: 3, imageCount: 2 },
-    { JNAME: 'J0002', RA: 0, DEC: 0, z_L: 0, z_S: null, recordCount: 1, imageCount: 0 }
+    { JNAME: 'J0001', RA: 10.6, DEC: -20.1, z_L: 0.3, z_S: null, systemClass: 'lens candidate', lensType: 'GALAXY', sourceType: null,
+      names: ['HSCJ0001', 'SDSS J0001', 'RX J0001'], references: [0, 1], surveys: ['DES', 'HSC'], recordCount: 2, imageCount: 2 },
+    { JNAME: 'J0002', RA: 0, DEC: 0, z_L: null, z_S: null, systemClass: null, lensType: null, sourceType: null,
+      names: [], references: [1], surveys: [], recordCount: 1, imageCount: 0 }
   ]);
-  assert.deepEqual(catalog.domain, { RA: { min: 0, max: 100 }, DEC: { min: -21, max: 0 }, z_L: { min: 0, max: 2.5 } });
+  assert.deepEqual(catalog.domain, { RA: { min: 0, max: 10.6 }, DEC: { min: -20.1, max: 0 }, z_L: { min: 0.3, max: 0.3 } });
   const shard = JSON.parse(await readFile(join(directory, 'objects', dataBucket('J0001') + '.json')));
-  assert.deepEqual(shard.J0001, { database: [rows[0], rows[2], rows[3]], consolidated, cutouts });
+  const withoutEmpty = row => Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null && value !== ''));
+  assert.deepEqual(shard.J0001.database, [database[0], database[2]].map(withoutEmpty));
+  assert.equal('Grade' in shard.J0001.database[0], false);
+  assert.deepEqual(shard.J0001.consolidated, [{ JNAME: 'J0001', RA: 10.6, DEC: -20.1, z_L: 0.3, System_Class: 'lens candidate', Lens_Type: 'GALAXY' }]);
+  assert.deepEqual(shard.J0001.cutouts, cutouts);
 });
 
 test('invalid source data does not overwrite a previously generated catalog', async t => {

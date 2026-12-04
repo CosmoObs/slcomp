@@ -1,339 +1,99 @@
+"""Export the slcomp bucket tables to the JSON sources of the dashboard build.
+
+Reads Data/Database.csv (one row per literature record), Data/Consolidated_Data.csv
+(one row per system) and the two cutout manifests from the S3 bucket, and writes
+database.json, consolidated_database.json and cutouts.json to public/data/.
+scripts/prepare-browser-data.mjs turns them into the browser catalog and shards.
+
+Environment: S3_ENDPOINT_URL (host, no scheme), and optionally S3_ACCESS_KEY and
+S3_SECRET_KEY; without keys the bucket is read anonymously.
+"""
+
 import io
-import json
-import math
 import os
 import pathlib
-from typing import Any
+import re
 
-import numpy as np
 import pandas as pd
 from minio import Minio
 
-MINIO_ENDPOINT_URL = os.getenv("MINIO_ENDPOINT_URL")
-ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY")
-SECRET_KEY = os.getenv("MINIO_SECRET_KEY")
-
-client = Minio(
-    MINIO_ENDPOINT_URL,
-    access_key=ACCESS_KEY,
-    secret_key=SECRET_KEY,
-    secure=True,
+BUCKET = "slcomp"
+DATA_PATH = pathlib.Path("public/data")
+CUTOUT_SIZE = "20asec"
+BANDS = ["u", "g", "r", "i", "z", "y", "trilogy", "lsb"]
+NUMERIC_COLUMN = re.compile(
+    r"^(RA|DEC|Separation|record_id|Record_RA|Record_DEC|N_Lens_Records|EBV"
+    r"|z_[LS]|z_[LS]Err|velDisp|velDispErr|theta_E|theta_EErr|A_\w+"
+    r"|mag_(u|g|r|i|z|y|F814W)(Err|S)?)$"
 )
 
-# Data will be saved to public/data directory
-DATA_PATH = "public/data"
 
-# Create data directory if it doesn't exist
-os.makedirs(DATA_PATH, exist_ok=True)
-
-# Cutouts
-
-cutouts_df_object = client.get_object(
-    "slcomp", "Cutouts/Processed_Cutouts.parquet"
-).data
-cutouts_df = pd.read_parquet(io.BytesIO(cutouts_df_object))
-cutouts_df = cutouts_df.query('cutout_size=="20asec"').reset_index(drop=True)
-cutouts_df["file_strip"] = cutouts_df.file_name.apply(lambda x: pathlib.Path(x).stem)
-
-cutouts_fits_object = client.get_object("slcomp", "Cutouts/FITS.parquet").data
-cutouts_fits = pd.read_parquet(io.BytesIO(cutouts_fits_object))
-cutouts_fits["file_strip"] = cutouts_fits.file_name.apply(
-    lambda x: pathlib.Path(x).stem
-)
-cutouts_fits["file_strip"] = cutouts_fits["file_strip"].str.split(".fits").str[0]
-
-cutouts = pd.merge(
-    cutouts_fits,
-    cutouts_df,
-    on=["file_strip", "JNAME", "survey", "cutout_size"],
-    how="outer",
-)
-
-cutouts = cutouts[
-    [
-        "JNAME",
-        "survey",
-        "cutout_size",
-        "band",
-        "tile",
-        "is_rgb",
-        "processing",
-        "file_name_y",
-        "file_path_y",
-    ]
-]
-cutouts = cutouts.rename(
-    columns={"file_path_y": "file_path", "file_name_y": "file_name"}
-)
-
-cutouts = cutouts[cutouts.file_path.notnull()].reset_index(drop=True)
-
-idxs = cutouts[~cutouts.band.notnull()].index
-cutouts.loc[idxs, "band"] = cutouts.loc[idxs, "processing"]
-
-cutouts.band = pd.Categorical(
-    cutouts.band, categories=["u", "g", "r", "i", "z", "y", "trilogy", "lsb"]
-)
-
-cutouts = cutouts.drop(columns=["cutout_size", "tile", "file_name"]).reset_index(
-    drop=True
-)
-
-cutouts.convert_dtypes().to_json(DATA_PATH + "/cutouts.json", orient="records")
-
-# Consilidated Database
-
-database_consolidated_df_object = client.get_object(
-    "slcomp", "Data/Consolidated_Data.csv"
-).data
-database_consolidated_df = pd.read_csv(
-    io.StringIO(database_consolidated_df_object.decode("utf-8")),
-    low_memory=False,
-    dtype=object,
-).convert_dtypes()
-
-database_consolidated_df[
-    [
-        "RA",
-        "DEC",
-        "theta_E",
-        "theta_EErr",
-        "z_L",
-        "z_LErr",
-        "velDisp",
-        "velDispErr",
-        "z_S",
-        "z_SErr",
-        "mag_u",
-        "mag_uErr",
-        "mag_uS",
-        "mag_g",
-        "mag_gErr",
-        "mag_gS",
-        "mag_r",
-        "mag_rErr",
-        "mag_rS",
-        "mag_i",
-        "mag_iErr",
-        "mag_iS",
-        "mag_z",
-        "mag_zErr",
-        "mag_zS",
-        "mag_y",
-        "mag_yErr",
-        "mag_F814W",
-        "mag_F814WErr",
-        "mag_F814WS",
-    ]
-] = database_consolidated_df[
-    [
-        "RA",
-        "DEC",
-        "theta_E",
-        "theta_EErr",
-        "z_L",
-        "z_LErr",
-        "velDisp",
-        "velDispErr",
-        "z_S",
-        "z_SErr",
-        "mag_u",
-        "mag_uErr",
-        "mag_uS",
-        "mag_g",
-        "mag_gErr",
-        "mag_gS",
-        "mag_r",
-        "mag_rErr",
-        "mag_rS",
-        "mag_i",
-        "mag_iErr",
-        "mag_iS",
-        "mag_z",
-        "mag_zErr",
-        "mag_zS",
-        "mag_y",
-        "mag_yErr",
-        "mag_F814W",
-        "mag_F814WErr",
-        "mag_F814WS",
-    ]
-].astype(float)
-
-database_consolidated_df.to_json(
-    DATA_PATH + "/consolidated_database.json", orient="records"
-)
-
-# Database
-
-database_df_object = client.get_object("slcomp", "Data/Database.csv").data
-database_df = pd.read_csv(
-    io.StringIO(database_df_object.decode("utf-8")), low_memory=False, dtype=object
-)
-
-dictionary = {}
-dictionary["All"] = {"JNAME": database_df.JNAME.values}
-
-for ref in np.unique(np.hstack(database_df.Reference.str.split(" § "))):
-    jnames = database_df[
-        database_df.Reference.str.contains(ref, regex=False)
-    ].JNAME.values
-    dictionary[ref] = {"JNAME": jnames}
+def bucket_client() -> Minio:
+    endpoint = os.environ["S3_ENDPOINT_URL"]
+    return Minio(
+        endpoint,
+        access_key=os.getenv("S3_ACCESS_KEY") or None,
+        secret_key=os.getenv("S3_SECRET_KEY") or None,
+        secure=True,
+    )
 
 
-def to_serializable(obj: Any):
-    if isinstance(obj, np.ndarray):
-        return [to_serializable(x) for x in obj.tolist()]
-    if isinstance(obj, (np.integer,)):
-        return int(obj)
-    if isinstance(obj, (np.floating,)):
-        val = float(obj)
-        if math.isnan(val) or math.isinf(val):
-            return None
-        return val
-    if isinstance(obj, (np.bool_,)):
-        return bool(obj)
-    if isinstance(obj, dict):
-        return {str(k): to_serializable(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple, set)):
-        return [to_serializable(v) for v in obj]
-    return obj
-
-
-converted = to_serializable(dictionary)
-
-out_path = pathlib.Path(DATA_PATH + "/dictionary.json")
-with out_path.open("w", encoding="utf-8") as f:
-    json.dump(converted, f, ensure_ascii=False, indent=2)
-
-database_df["multiple"] = database_df["Reference"].apply(
-    lambda x: True if "§" in x else False
-)
-
-single_entry = database_df.query("multiple == False").reset_index(drop=True)
-single_entry = single_entry.drop(columns=["multiple"])
-
-
-def get_proper_values_scalar(item):
-    """
-    Processes a single item from a DataFrame cell.
-    If the item contains multiple values separated by " § ", it splits them into a list.
-    Otherwise, it returns the item as a string (or NaN if it's NaN).
-    This is used to handle fields where multiple references or values
-    for a single object are concatenated in the raw CSV.
-    """
-    if pd.isna(item):
-        return item
-
-    value = str(item)
-
-    if " § " in value:
-        return value.split(" § ")
-    else:
-        return value
-
-
-multiple_entry = database_df.query("multiple == True").reset_index(drop=True)
-
-for key in multiple_entry.keys():
-    multiple_entry[key] = multiple_entry[key].apply(get_proper_values_scalar)
-
-values = []
-for key in multiple_entry:
+def read_object(client: Minio, key: str) -> bytes:
+    response = client.get_object(BUCKET, key)
     try:
-        multiple_entry[key].unique()
-    except Exception:
-        values.append(key)
+        return response.read()
+    finally:
+        response.close()
+        response.release_conn()
 
-df_new = pd.DataFrame()
-for jname in multiple_entry.JNAME:
-    entry = multiple_entry[multiple_entry.JNAME == jname].reset_index(drop=True)
-    reference = len(entry.Reference[0])
-    for column in values:
-        if bool(pd.isna(entry[column])[0]):
-            # `.at[]` (scalar accessor) accepts storing the list as the cell
-            # value; `.loc[0, column] = <iterable>` raises in pandas >= 2.x
-            # ("Must have equal len keys and value when setting with an iterable").
-            entry[column] = entry[column].astype(object)
-            entry.at[0, column] = [np.nan] * reference
-    df_new = pd.concat([df_new, entry], axis=0).reset_index(drop=True)
 
-df_new = df_new.drop(columns=["multiple"])
+def read_table(client: Minio, key: str) -> pd.DataFrame:
+    table = pd.read_csv(io.BytesIO(read_object(client, key)), dtype=object)
+    for column in table.columns:
+        if NUMERIC_COLUMN.match(column):
+            table[column] = pd.to_numeric(table[column], errors="raise")
+    return table
 
-multiple_entry_new = df_new.explode(column=values)
 
-multiple_entry_new = multiple_entry_new.reset_index(drop=True).convert_dtypes()
+def stem(file_name: str) -> str:
+    return re.sub(r"\.(fits(\.fz)?|png|jpe?g)$", "", file_name)
 
-multiple_entry_new[
-    [
-        "RA",
-        "DEC",
-        "theta_E",
-        "theta_EErr",
-        "z_L",
-        "z_LErr",
-        "velDisp",
-        "velDispErr",
-        "z_S",
-        "z_SErr",
-        "mag_u",
-        "mag_uErr",
-        "mag_uS",
-        "mag_g",
-        "mag_gErr",
-        "mag_gS",
-        "mag_r",
-        "mag_rErr",
-        "mag_rS",
-        "mag_i",
-        "mag_iErr",
-        "mag_iS",
-        "mag_z",
-        "mag_zErr",
-        "mag_zS",
-        "mag_y",
-        "mag_yErr",
-        "mag_F814W",
-        "mag_F814WErr",
-        "mag_F814WS",
-    ]
-] = multiple_entry_new[
-    [
-        "RA",
-        "DEC",
-        "theta_E",
-        "theta_EErr",
-        "z_L",
-        "z_LErr",
-        "velDisp",
-        "velDispErr",
-        "z_S",
-        "z_SErr",
-        "mag_u",
-        "mag_uErr",
-        "mag_uS",
-        "mag_g",
-        "mag_gErr",
-        "mag_gS",
-        "mag_r",
-        "mag_rErr",
-        "mag_rS",
-        "mag_i",
-        "mag_iErr",
-        "mag_iS",
-        "mag_z",
-        "mag_zErr",
-        "mag_zS",
-        "mag_y",
-        "mag_yErr",
-        "mag_F814W",
-        "mag_F814WErr",
-        "mag_F814WS",
-    ]
-].astype(float)
 
-full_data = pd.concat([multiple_entry_new, single_entry], axis=0).reset_index(drop=True)
+def cutout_table(client: Minio) -> pd.DataFrame:
+    images = pd.read_parquet(io.BytesIO(read_object(client, "Cutouts/Processed_Cutouts.parquet")))
+    fits = pd.read_parquet(io.BytesIO(read_object(client, "Cutouts/FITS.parquet")))
+    images = images[images.cutout_size == CUTOUT_SIZE].copy()
+    fits = fits[fits.cutout_size == CUTOUT_SIZE]
 
-full_data = full_data.replace(np.nan, pd.NA).replace("nan", pd.NA)
+    # Single-band images share the FITS file stem; RGB images take their processing name.
+    band_of = dict(zip(zip(fits.survey, fits.file_name.map(stem)), fits.band))
+    keys = zip(images.survey, images.file_name.map(stem))
+    images["band"] = [band_of.get(key) for key in keys]
+    images.loc[images.is_rgb.astype(bool), "band"] = images.processing
+    missing = images.band.isna()
+    if missing.any():
+        raise ValueError(f"{missing.sum()} single-band images without a matching FITS band")
+    unknown = set(images.band) - set(BANDS)
+    if unknown:
+        raise ValueError(f"Unexpected cutout bands: {sorted(unknown)}")
 
-full_data.to_json(DATA_PATH + "/database.json", orient="records")
+    images["band"] = pd.Categorical(images.band, categories=BANDS)
+    images = images.sort_values(["JNAME", "survey", "band"], kind="stable")
+    images["band"] = images.band.astype(str)
+    return images[["JNAME", "survey", "band", "processing", "is_rgb", "file_path"]]
+
+
+def write_records(table: pd.DataFrame, name: str) -> None:
+    table.to_json(DATA_PATH / f"{name}.json", orient="records", force_ascii=False)
+
+
+def main() -> None:
+    client = bucket_client()
+    DATA_PATH.mkdir(parents=True, exist_ok=True)
+    write_records(read_table(client, "Data/Database.csv"), "database")
+    write_records(read_table(client, "Data/Consolidated_Data.csv"), "consolidated_database")
+    write_records(cutout_table(client), "cutouts")
+
+
+if __name__ == "__main__":
+    main()

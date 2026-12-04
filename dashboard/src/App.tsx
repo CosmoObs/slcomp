@@ -58,7 +58,7 @@ const AliasList: React.FC<{ names: string[] }> = ({ names }) => {
   const shown = expanded ? names : names.slice(0, ALIAS_PREVIEW);
   return (
     <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, overflowWrap: 'anywhere', maxHeight: expanded ? 240 : undefined, overflowY: 'auto' }}>
-      <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>Also known as: </Box>{shown.join(' · ')}
+      <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>Also known as: </Box>{shown.join(', ')}
       {names.length > ALIAS_PREVIEW && (
         <Button size="small" onClick={() => setExpanded(e => !e)} sx={{ ml: 1, py: 0, minWidth: 'auto' }}>
           {expanded ? 'Show fewer' : `+${(names.length - ALIAS_PREVIEW).toLocaleString()} more`}
@@ -206,7 +206,7 @@ const App: React.FC = () => {
 
         <Collapse in={mapOpen} unmountOnExit>
           <Box id="sky-map-panel" sx={{ mb: 3 }}>
-            <Suspense fallback={<CircularProgress size={24} />}><SkyMap objects={mapObjects} selected={jname} onSelect={handleJNameSelect} onSurprise={handleSurprise} height={280} /></Suspense>
+            <Suspense fallback={<CircularProgress size={24} />}><SkyMap objects={mapObjects} selected={jname} onSelect={handleJNameSelect} onSurprise={isFiltersEmpty(filters) ? handleSurprise : undefined} height={280} /></Suspense>
           </Box>
         </Collapse>
 

@@ -41,11 +41,11 @@ For a comprehensive description of the compilation, data processing, and scienti
 
 ## Key Contents
 
-* **Large Catalog:** Data on thousands of strong lensing candidates from literature and surveys.
-* **Homogenized Tabular Data:** Includes redshifts, magnitudes, Einstein radii, and velocity dispersions where available.
+* **Large Catalog:** 30,824 systems built from 45,369 literature records (79 references), classified as lens candidates, rejected candidates, lensed images or arcs, and non-lens catalogue entries (`System_Class`).
+* **Homogenized Tabular Data:** Includes redshifts, magnitudes, Einstein radii, and velocity dispersions where available, per record (`Database.csv`) and consolidated per system (`Consolidated_Data.csv`).
 * **Image Archive:**
-    * Raw `FITS` cutouts in multiple bands ($20^{\prime\prime}$ and $4^{\prime}$ sizes).
-    * Processed RGB color images.
+    * Raw `FITS` cutouts ($20^{\prime\prime}$ and $4^{\prime}$) from CFHTLenS, CS82, DES, DESI Legacy (DR10), HSC, KiDS and RCSLenS.
+    * Processed color and single-band images: Trilogy PNGs and DESI Legacy Sky Browser JPEGs (including the DES, HSC and SDSS layers).
 * **Cross-Matched Information:** Data enhanced through cross-matching with major photometric and spectroscopic surveys.
 
 ## Explore Data via Dashboard
@@ -56,16 +56,16 @@ Use the interactive dashboard to select and view systems.
 </p>
 
 ➡️ **[Dashboard Link](https://cosmoobs.github.io/slcomp)**
-Filter by `JNAME` or reference and inspect image cutouts.
+Search by `JNAME`, any catalogue name (e.g. `SDSS J1243+2455`, `Abell 2744`) or reference, run a cone search around RA/Dec, filter by system class, lens/source type and survey, and inspect image cutouts.
 
 ## Download Data
 
-Tabular data and processed image cutouts are available for download.
-<p align="center">
-  <img src=".figures/minio_service.gif" width="75%" alt="Animated GIF of data download from the MinIO service" />
-</p>
+Tabular data, `FITS` cutouts and processed images are available from an S3-compatible bucket (`slcomp`, served by [RustFS](https://rustfs.com)):
 
-➡️ **[MinIO Service Link](https://3t611xfvhvp2.share.zrok.io)**
+* **S3 API endpoint:** `https://l5s5a0sibv6w.share.zrok.io` (any S3 client, e.g. the `minio` Python package; anonymous download, or read-only user `slcomp` / `slcomp@data`).
+* **Web console:** ➡️ **[RustFS Console](https://3t611xfvhvp2.share.zrok.io/rustfs/console/)**, to browse and download files with the read-only user.
+* **Layout:** `Data/{Database,Consolidated_Data,Photometric_Match,Spectroscopic_Match}.csv`, `Cutouts/FITS.parquet` and `Cutouts/Processed_Cutouts.parquet` (file indexes; `file_path` is relative to `Cutouts/`), `Cutouts/FITS/`, `Cutouts/Processed_Cutouts/` and `Cutouts/Processed_Cutouts_DESI_Legacy/`.
+
 **Instructions & Examples:**
 * Data access instructions: **[Data Access Notebook](./notebooks/how_to.ipynb)**.
 * Additional example notebooks (database exploration, proposal planning): `notebooks/` folder, including **[Proposal Planning Notebook](./notebooks/proposals/proposals.ipynb)**.
@@ -77,14 +77,14 @@ Tabular data and processed image cutouts are available for download.
 
 ## Acknowledgements
 
-- This study was financed in part by:
-  - Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES) - Brasil (Finance Code 001)
-  - Conselho Nacional de Desenvolvimento Científico e Tecnológico (CNPq) - Brasil (Finance Code 140210/2021-0 and 316239/2023-2)
-  - AGENCIA I+D+i - Argentina (project PICT-2021-GRF-TI-00816)
-  - State of Rio de Janeiro (FAPERJ - E-26/202.687/2019 and E-26/210.079/2020)
-- The developers of Python (including standard libraries: argparse, collections, gc, getpass, glob, io, itertools, json, multiprocessing, os, pathlib, re, requests, shutil, subprocess, sys, urllib, warnings), Astropy, Cython, emcee, GetDist, healpy, Joblib, matplotlib_venn, Matplotlib, MOCPy, NumPy, pandarallel, pandas, parmap, Pillow, pqdm, pyvenn, PyVO, SciPy, SEP, tqdm, Trilogy, UpSetPlot, xmatch.
+- The developers of Python (including standard libraries: argparse, collections, concurrent.futures, gc, getpass, glob, io, itertools, json, multiprocessing, os, pathlib, re, shutil, subprocess, sys, urllib, warnings), Astropy, Astroquery, astro-datalab, Cython, emcee, GetDist, healpy, Joblib, matplotlib_venn, Matplotlib, MOCPy, NumPy, pandarallel, pandas, parmap, Pillow, pqdm, PyArrow, pyvenn, PyVO, Requests, SciPy, SciServer, SEP, tqdm, Trilogy, UpSetPlot, xmatch.
 - This work made use of the CHE cluster, managed and funded by COSMO/CBPF/MCTI, with financial support from CNPq, FINEP and FAPERJ.
 - The authors would like to acknowledge the use of the computational resources provided by the Sci-Com Lab of the Department of Physics at UFES, which was funded by FAPES and CNPq.
 - This research uses services or data provided by the Astro Data Lab at NSF's NOIRLab. NOIRLab is operated by the Association of Universities for Research in Astronomy (AURA), Inc. under a cooperative agreement with the National Science Foundation.
 - This research has made use of the VizieR catalogue access tool, CDS, Strasbourg, France.
 - This research is based on data collected at the Subaru Telescope and retrieved from the HSC data archive system, which is operated by the Subaru Telescope and Astronomy Data Center (ADC) at NAOJ. Data analysis was in part carried out with the cooperation of Center for Computational Astrophysics (CfCA), NAOJ. We are honored and grateful for the opportunity of observing the Universe from Maunakea, which has the cultural, historical and natural significance in Hawaii. This research includes data that has been provided by AAO Data Central.
+- This study was financed in part by:
+  - Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES) - Brasil (Finance Code 001)
+  - Conselho Nacional de Desenvolvimento Científico e Tecnológico (CNPq) - Brasil (Finance Code 140210/2021-0 and 316239/2023-2)
+  - AGENCIA I+D+i - Argentina (project PICT-2021-GRF-TI-00816)
+  - State of Rio de Janeiro (FAPERJ - E-26/202.687/2019 and E-26/210.079/2020)

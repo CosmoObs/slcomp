@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
+import { Box, Link, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, Typography } from '@mui/material';
+import { referenceParts } from '../referenceLinks';
 import type { DataRecord, ConsolidatedRecord } from '../types';
 
 interface Props {
@@ -14,6 +15,14 @@ const formatCell = (v: unknown): string => {
   if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toString();
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
+};
+
+const renderCell = (v: unknown): React.ReactNode => {
+  const text = formatCell(v);
+  if (typeof v !== 'string') return text;
+  return referenceParts(text).map((part, i) => typeof part === 'string' ? part : (
+    <Link key={i} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</Link>
+  ));
 };
 
 interface SimpleTableProps {
@@ -88,7 +97,7 @@ const SimpleTable: React.FC<SimpleTableProps> = ({ rows }) => {
                     align="center"
                     sx={{ fontSize: 12, borderBottom: '1px solid rgba(255,255,255,0.04)', whiteSpace: 'nowrap' }}
                   >
-                    {formatCell(r[c])}
+                    {renderCell(r[c])}
                   </TableCell>
                 ))}
               </TableRow>

@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { Box, Grid, Typography, Paper, Skeleton, Link } from '@mui/material';
+import { Box, Typography, Paper, Skeleton, Link } from '@mui/material';
 import { buildCutoutUrl } from '../api';
 import type { CutoutRecord } from '../types';
 
@@ -13,13 +13,9 @@ const BAND_LABELS: Record<string, string> = { trilogy: 'Trilogy RGB', lsb: 'DESI
 export const CutoutGrid: React.FC<Props> = memo(({ survey, cutouts }) => (
   <Box sx={{ mt: 2 }}>
     <Typography variant="h6" gutterBottom>{survey}</Typography>
-    <Grid container spacing={2}>
-      {cutouts.map(c => (
-        <Grid key={c.file_path} size={{ xs: 6, sm: 4, lg: 3 }}>
-          <CutoutCard record={c} />
-        </Grid>
-      ))}
-    </Grid>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(auto-fill, minmax(140px, 1fr))', md: 'repeat(auto-fill, minmax(180px, 1fr))' }, gap: 2 }}>
+      {cutouts.map(c => <CutoutCard key={c.file_path} record={c} />)}
+    </Box>
   </Box>
 ));
 
@@ -32,7 +28,7 @@ const CutoutCard: React.FC<{ record: CutoutRecord }> = memo(({ record }) => {
   return (
     <Paper sx={{ p: 0, textAlign: 'center' }}>
       <Typography variant="caption" sx={{ fontWeight: 700, letterSpacing: 0.5 }}>{BAND_LABELS[record.band] ?? record.band}</Typography>
-      <Box sx={{ mt: 1, position: 'relative', width: '100%', maxWidth: 220, mx: 'auto', pt: '100%', overflow: 'hidden' }}>
+      <Box sx={{ mt: 1, position: 'relative', width: '100%', maxWidth: 320, mx: 'auto', pt: 'min(100%, 320px)', overflow: 'hidden' }}>
         {state === 'loading' && <Skeleton variant="rectangular" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />}
         {state !== 'error' && (
           <Link href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${record.survey} ${record.band} image in a new tab`}>

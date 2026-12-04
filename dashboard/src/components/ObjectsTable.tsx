@@ -2,6 +2,7 @@ import React, { useMemo, useCallback, memo } from 'react';
 import { Box, ButtonBase, Paper, Typography, useMediaQuery, useTheme } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { VirtualizedList } from './VirtualizedList';
+import { useViewportHeight } from '../hooks/useViewportHeight';
 import type { SearchResult } from '../catalogSearch';
 
 interface Props {
@@ -18,7 +19,9 @@ const formatSeparation = (arcsec: number) => arcsec < 60 ? `${arcsec.toFixed(1)}
 export const ObjectsTable: React.FC<Props> = memo(({ results: items, onSelect, selected, height = 540 }) => {
   const selectedIndex = useMemo(() => items.findIndex(r => r.object.JNAME === selected), [items, selected]);
   const isDesktop = useMediaQuery(useTheme().breakpoints.up('md'));
-  const panelHeight = isDesktop ? height : Math.min(320, 68 + (items.length || 2) * ROW_HEIGHT);
+  // Stacked layouts give the list about 45% of the window and shrink it for short result lists.
+  const stackedHeight = Math.max(260, Math.round(useViewportHeight() * 0.45));
+  const panelHeight = isDesktop ? height : Math.min(stackedHeight, 68 + (items.length || 2) * ROW_HEIGHT);
   const listHeight = panelHeight - 68;
 
   const renderItem = useCallback(({ object: item, matchedName, separation }: SearchResult) => {

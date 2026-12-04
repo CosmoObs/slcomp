@@ -1,5 +1,5 @@
-import React, { useMemo, useState, lazy, Suspense, useCallback } from 'react';
-import { AppBar, Alert, Box, Chip, Collapse, Container, Divider, InputAdornment, LinearProgress, Tab, Tabs, TextField, Toolbar, Typography, Paper, IconButton, Tooltip, Button, CircularProgress, Stack } from '@mui/material';
+import React, { useMemo, useState, lazy, Suspense, useCallback, useEffect, useRef } from 'react';
+import { AppBar, Alert, Box, Chip, Collapse, Container, Divider, InputAdornment, LinearProgress, Tab, Tabs, TextField, Toolbar, Typography, Paper, IconButton, Tooltip, Button, CircularProgress, Stack, useMediaQuery, useTheme } from '@mui/material';
 import FilterAltIcon from '@mui/icons-material/FilterAlt';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
@@ -15,6 +15,7 @@ import { FiltersDrawer } from './components/FiltersDrawer';
 import type { Facets, NumericFilterConfig } from './components/FiltersDrawer';
 import { ObjectsTable } from './components/ObjectsTable';
 import { useDebounce } from './hooks/useDebounce';
+import { useViewportHeight } from './hooks/useViewportHeight';
 import type { CutoutRecord } from './types';
 
 const DataTables = lazy(() => import('./components/DataTables').then(m => ({ default: m.DataTables })));
@@ -51,17 +52,21 @@ const formatRadius = (arcsec: number) => arcsec >= 3600 ? `${Number((arcsec / 36
 const formatValue = (value: unknown, digits: number) => typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—';
 
 const ALIAS_PREVIEW = 10;
+const ALIAS_PREVIEW_PHONE = 4;
+// Page width cap: fills laptops and desktops, keeps lines readable on ultrawide screens.
+const PAGE_MAX_WIDTH = 2560;
+const PAGE_PADDING = { xs: 2, md: 3, xl: 5 };
 
 // Some systems carry hundreds of names (e.g. arc components), so the list starts collapsed.
-const AliasList: React.FC<{ names: string[] }> = ({ names }) => {
+const AliasList: React.FC<{ names: string[]; preview: number }> = ({ names, preview }) => {
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? names : names.slice(0, ALIAS_PREVIEW);
+  const shown = expanded ? names : names.slice(0, preview);
   return (
     <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, overflowWrap: 'anywhere', maxHeight: expanded ? 240 : undefined, overflowY: 'auto' }}>
       <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>Also known as: </Box>{shown.join(', ')}
-      {names.length > ALIAS_PREVIEW && (
+      {names.length > preview && (
         <Button size="small" onClick={() => setExpanded(e => !e)} sx={{ ml: 1, py: 0, minWidth: 'auto' }}>
-          {expanded ? 'Show fewer' : `+${(names.length - ALIAS_PREVIEW).toLocaleString()} more`}
+          {expanded ? 'Show fewer' : `+${(names.length - preview).toLocaleString()} more`}
         </Button>
       )}
     </Typography>
@@ -80,6 +85,12 @@ const App: React.FC = () => {
   const [tab, setTab] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [surpriseOpen, setSurpriseOpen] = useState(false);
+  const theme = useTheme();
+  const twoColumns = useMediaQuery(theme.breakpoints.up('md'));
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
+  // On md+ the results list is sticky and fills the window, so it stays in view while the details scroll.
+  const panelHeight = Math.max(420, useViewportHeight() - 32);
+  const detailsRef = useRef<HTMLDivElement | null>(null);
 
   const objects = useMemo(() => catalog?.objects ?? [], [catalog]);
   const domain = catalog?.domain ?? EMPTY_DOMAIN;
@@ -135,6 +146,10 @@ const App: React.FC = () => {
   const selectedObject: CatalogObject | undefined = objectByJName.get(jname);
   const selectedPosition = selectedObject && typeof selectedObject.RA === 'number' && typeof selectedObject.DEC === 'number'
     ? { ra: selectedObject.RA, dec: selectedObject.DEC } : null;
+  // In the single-column layout the details sit below the list: bring them into view on selection.
+  useEffect(() => {
+    if (jname && !twoColumns) detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [jname, twoColumns]);
   const searchAround = () => { if (selectedPosition) updateFilters({ cone: { ...selectedPosition, radiusArcsec: NEIGHBOUR_RADIUS_ARCSEC } }); };
 
   const activeNumericKeys = Object.entries(filters.numeric).filter(([, v]) => !!v).map(([k]) => k);
@@ -147,7 +162,7 @@ const App: React.FC = () => {
   return (
     <Box sx={{ minHeight: '100vh' }}>
       <AppBar position="static" elevation={0}>
-        <Toolbar sx={{ gap: 2, maxWidth: 1440, width: '100%', mx: 'auto', px: { xs: 2, md: 4 } }}>
+        <Toolbar sx={{ gap: 2, maxWidth: PAGE_MAX_WIDTH, width: '100%', mx: 'auto', px: PAGE_PADDING }}>
           <Box component="img" src={`${import.meta.env.BASE_URL}slcomp.webp`} alt="SLComp" sx={{ width: 88, height: 38, objectFit: 'contain' }} />
           <Box sx={{ flex: 1 }} />
           <Tooltip title="View repository on GitHub">
@@ -157,15 +172,15 @@ const App: React.FC = () => {
           </Tooltip>
         </Toolbar>
       </AppBar>
-      <Container maxWidth={false} component="main" sx={{ maxWidth: 1440, px: { xs: 2, md: 4 }, py: { xs: 3, md: 4 } }}>
-        <Typography variant="h4" sx={{ mb: 3 }}>Explore LaStBeRu Systems</Typography>
+      <Container maxWidth={false} component="main" sx={{ maxWidth: PAGE_MAX_WIDTH, px: PAGE_PADDING, py: { xs: 2, md: 3 } }}>
+        <Typography variant="h4" sx={{ mb: { xs: 2, md: 3 }, fontSize: { xs: '1.45rem', sm: '1.85rem' } }}>Explore LaStBeRu Systems</Typography>
 
         {anyError && <Alert severity="error" sx={{ mb: 2 }}>Could not load catalog data. {String(anyError)}</Alert>}
         <Box sx={{ mb: 3 }}>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
             <TextField
               fullWidth
-              placeholder="Search a JNAME, name (e.g. SDSS J1243+2455, Abell 2744) or reference (e.g. Storfer 2024)"
+              placeholder={isPhone ? 'JNAME, name or reference' : 'Search a JNAME, name (e.g. SDSS J1243+2455, Abell 2744) or reference (e.g. Storfer 2024)'}
               value={filters.search}
               onChange={e => updateFilters({ search: e.target.value })}
               onKeyDown={e => {
@@ -216,9 +231,11 @@ const App: React.FC = () => {
             <Typography color="text.secondary">Loading the catalog…</Typography>
           </Paper>
         ) : (
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '340px minmax(0, 1fr)' }, gap: { xs: 3, md: 4 }, alignItems: 'start' }}>
-            <ObjectsTable results={results} onSelect={handleJNameSelect} selected={jname} height={540} />
-            <Paper sx={{ minWidth: 0, overflow: 'hidden', minHeight: { md: 540 } }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '300px minmax(0, 1fr)', lg: '360px minmax(0, 1fr)', xl: '400px minmax(0, 1fr)' }, gap: { xs: 2, md: 3 }, alignItems: 'start' }}>
+            <Box sx={{ position: { md: 'sticky' }, top: { md: 16 }, minWidth: 0 }}>
+              <ObjectsTable results={results} onSelect={handleJNameSelect} selected={jname} height={panelHeight} />
+            </Box>
+            <Paper ref={detailsRef} sx={{ minWidth: 0, overflow: 'hidden', minHeight: { md: panelHeight }, scrollMarginTop: 8 }}>
               {jname ? (
                 <>
                   <Box sx={{ p: { xs: 2, md: 3 } }}>
@@ -229,7 +246,9 @@ const App: React.FC = () => {
                       </Box>
                       <Box sx={{ display: 'flex', gap: 0.5 }}>
                         <Tooltip title={`Find objects within ${NEIGHBOUR_RADIUS_ARCSEC}″`}>
-                          <span><Button size="small" startIcon={<TravelExploreIcon />} onClick={searchAround} disabled={!selectedPosition}>Search around</Button></span>
+                          <span>{isPhone
+                            ? <IconButton size="small" color="primary" onClick={searchAround} disabled={!selectedPosition} aria-label="Search around"><TravelExploreIcon fontSize="small" /></IconButton>
+                            : <Button size="small" startIcon={<TravelExploreIcon />} onClick={searchAround} disabled={!selectedPosition}>Search around</Button>}</span>
                         </Tooltip>
                         <Tooltip title="Clear selection"><IconButton size="small" onClick={() => setJName('')} aria-label="Clear selection"><CloseIcon fontSize="small" /></IconButton></Tooltip>
                       </Box>
@@ -240,7 +259,7 @@ const App: React.FC = () => {
                       {selectedObject?.sourceType && <Chip size="small" variant="outlined" label={`Source: ${selectedObject.sourceType}`} />}
                       {!results.some(r => r.object.JNAME === jname) && <Chip size="small" label="Outside current results" />}
                     </Stack>
-                    {!!selectedObject?.names.length && <AliasList key={jname} names={selectedObject.names} />}
+                    {!!selectedObject?.names.length && <AliasList key={jname} names={selectedObject.names} preview={isPhone ? ALIAS_PREVIEW_PHONE : ALIAS_PREVIEW} />}
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1, md: 2 }, mt: 3 }}>
                       {[['RA (°)', formatValue(selectedObject?.RA, 5)], ['DEC (°)', formatValue(selectedObject?.DEC, 5)], ['Lens z', formatValue(selectedObject?.z_L, 3)], ['Source z', formatValue(selectedObject?.z_S, 3)]].map(([label, value]) => (
                         <Box key={label}>
@@ -269,7 +288,7 @@ const App: React.FC = () => {
                   </Box>
                 </>
               ) : (
-                <Box sx={{ minHeight: { xs: 300, md: 538 }, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', px: 3, textAlign: 'center' }}>
+                <Box sx={{ minHeight: { xs: 240, md: panelHeight }, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', px: 3, textAlign: 'center' }}>
                   <SearchIcon sx={{ color: 'text.secondary', fontSize: 32, mb: 2 }} />
                   <Typography variant="h6" sx={{ mb: 1 }}>Explore an object</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360 }}>Search by JNAME, any catalog name or reference, or open Filters for a cone search around RA/Dec. Select a result to view its records and survey images.</Typography>

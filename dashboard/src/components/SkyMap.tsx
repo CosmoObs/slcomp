@@ -592,7 +592,7 @@ export const SkyMap: React.FC<Props> = memo(({ objects, height = 360, width = 60
   return (
     <Paper sx={{ position: 'relative', borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider', py: 2 }}>
       <FootprintLayers onImages={setFootprintImages} onOpacity={setFootprintOpacity} />
-      <div ref={containerRef} style={{ position: 'relative', width: '100%', maxWidth: 960, aspectRatio: '16 / 9', overflow: 'hidden', margin: '0 auto' }}>
+      <div ref={containerRef} style={{ position: 'relative', width: '100%', maxWidth: 'min(100%, max(960px, calc(50vh * 16 / 9)))', aspectRatio: '16 / 9', overflow: 'hidden', margin: '0 auto' }}>
         <canvas
           ref={baseCanvasRef}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}

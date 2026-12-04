@@ -1,4 +1,4 @@
-import React, { useMemo, useState, lazy, Suspense, useCallback, useEffect, useRef } from 'react';
+import React, { useMemo, useState, lazy, Suspense, useCallback, useRef } from 'react';
 import { AppBar, Alert, Box, Chip, Collapse, Container, Divider, InputAdornment, LinearProgress, Tab, Tabs, TextField, Toolbar, Typography, Paper, IconButton, Tooltip, Button, CircularProgress, Stack, useMediaQuery, useTheme } from '@mui/material';
 import FilterAltIcon from '@mui/icons-material/FilterAlt';
 import SearchIcon from '@mui/icons-material/Search';
@@ -139,17 +139,18 @@ const App: React.FC = () => {
   }, [details.cutouts]);
 
   const resetFilters = useCallback(() => setFilters(emptyFilters()), []);
-  const handleJNameSelect = useCallback((j: string) => setJName(j), []);
   const handleSurprise = useCallback(() => setSurpriseOpen(true), []);
   const updateFilters = useCallback((patch: Partial<CatalogFilters>) => setFilters(prev => ({ ...prev, ...patch })), []);
 
   const selectedObject: CatalogObject | undefined = objectByJName.get(jname);
   const selectedPosition = selectedObject && typeof selectedObject.RA === 'number' && typeof selectedObject.DEC === 'number'
     ? { ra: selectedObject.RA, dec: selectedObject.DEC } : null;
-  // In the single-column layout the details sit below the list: bring them into view on selection.
-  useEffect(() => {
-    if (jname && !twoColumns) detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [jname, twoColumns]);
+  // In the single-column layout the details sit below the list: bring them into view on every
+  // selection, including a repeat of the current one (the frame waits for the details to render).
+  const handleJNameSelect = useCallback((j: string) => {
+    setJName(j);
+    if (!twoColumns) requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [twoColumns]);
   const searchAround = () => { if (selectedPosition) updateFilters({ cone: { ...selectedPosition, radiusArcsec: NEIGHBOUR_RADIUS_ARCSEC } }); };
 
   const activeNumericKeys = Object.entries(filters.numeric).filter(([, v]) => !!v).map(([k]) => k);
@@ -235,7 +236,7 @@ const App: React.FC = () => {
             <Box sx={{ position: { md: 'sticky' }, top: { md: 16 }, minWidth: 0 }}>
               <ObjectsTable results={results} onSelect={handleJNameSelect} selected={jname} height={panelHeight} />
             </Box>
-            <Paper ref={detailsRef} sx={{ minWidth: 0, overflow: 'hidden', minHeight: { md: panelHeight }, scrollMarginTop: 8 }}>
+            <Paper ref={detailsRef} sx={{ minWidth: 0, overflow: 'hidden', minHeight: { xs: jname ? 'calc(100vh - 16px)' : 0, md: panelHeight }, scrollMarginTop: 8 }}>
               {jname ? (
                 <>
                   <Box sx={{ p: { xs: 2, md: 3 } }}>

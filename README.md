@@ -68,11 +68,11 @@ Tabular data, `FITS` cutouts and processed images are available from an S3-compa
 
 **Instructions & Examples:**
 * Data access instructions: **[Data Access Notebook](./notebooks/how_to.ipynb)**.
-* Additional example notebooks (database exploration, proposal planning): `notebooks/` folder, including **[Proposal Planning Notebook](./notebooks/proposals/proposals.ipynb)**.
+* Other notebooks ([`notebooks/`](./notebooks/README.md)): survey footprints, **[proposal planning](./notebooks/proposals/proposals.ipynb)**, image processing (Trilogy parameters and method comparison) and a minicourse.
 
 ## Support
 
-* **Contact:** For credentials or support, email [fisica.renan@gmail.com](mailto:fisica.renan@gmail.com).
+* **Contact:** For questions or support, email [fisica.renan@gmail.com](mailto:fisica.renan@gmail.com).
 * **Community:** Join the `CosmoObs Slack channel`.
 
 ## Acknowledgements

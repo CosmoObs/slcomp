@@ -14,6 +14,9 @@ All notebooks read the data from the `slcomp` S3 bucket (see the main [README](.
 ## Installation
 
 ```bash
-pip install minio pandas pyarrow matplotlib pillow
+pip install jupyterlab minio pandas pyarrow matplotlib pillow
 pip install mocpy astropy trilogy  # footprints and image_processing
+jupyter lab
 ```
+
+Use the kernel of the environment where these packages are installed; the minicourse has its own environment.

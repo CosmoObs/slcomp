@@ -50,7 +50,7 @@ The kernel appears as **Python (LaStBeRu)** in any Jupyter installation and in V
 <details>
 <summary>Alternative: conda</summary>
 
-`environment.yml` installs the same packages with conda. With [Miniforge](https://conda-forge.org/download/):
+`environment.yml` installs the same packages with conda, plus `xmatch` (the optional `dev` group of `pyproject.toml`, not needed by the notebooks). With [Miniforge](https://conda-forge.org/download/):
 
 ```bash
 conda env create -f environment.yml

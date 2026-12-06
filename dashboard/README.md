@@ -140,7 +140,7 @@ outside the viewport or in a hidden tab, and stops if the selected point is off
 screen. Canvas pixel ratio is capped at 2.
 
 The versioned files in `public/footprints/` follow the MOC definitions of
-`notebooks/footprints/footprints.ipynb` (commit e1f0703), including its
+`notebooks/footprints/footprints.ipynb`, including its
 `.extended()` operations. Each label names the release the catalog uses: DESI
 Legacy DR10 and KiDS DR4 for the cutouts, DESI Legacy DR9 and KiDS DR3 for the
 photometric cross-match, HSC PDR3, SDSS DR17, OzDES DR2 and VIPERS PDR2. Where
@@ -148,7 +148,8 @@ no MOC of that release exists, the label also names the coverage drawn: DR8
 (VII/292) for DESI Legacy DR9, DR16 imaging (V/154) for SDSS DR17, and the KiDS
 DR4 source catalogue J/A+A/649/A81 for KiDS DR4. HSC PDR3 uses the HEALPix
 order-11 cells of `pdr3_{wide,dud}.mosaic_hpx11` from the HSC CAS, kept in
-`footprint-sources/`. These are visualizations of catalog/HiPS MOC coverage, not exact survey selection
+`footprint-sources/`. CFHTLS Deep is drawn as the four 1 deg² fields of the
+II/317 ReadMe, since its VizieR MOC is incomplete. These are visualizations of catalog/HiPS MOC coverage, not exact survey selection
 functions. Display masks at 2048×1024 use disk closing (12 px), a small buffer
 (3 px), and Gaussian smoothing (sigma 3 px) to join nearby fragments and round
 contours. Smoothing is applied only to the display assets, clipped to the sky

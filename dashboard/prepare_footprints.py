@@ -15,6 +15,7 @@ from urllib.parse import quote
 from urllib.request import urlopen
 
 import astropy.units as u
+from astropy.coordinates import SkyCoord
 from mocpy import MOC
 import numpy as np
 from PIL import Image, ImageFilter
@@ -62,7 +63,7 @@ SPECS = [
     ('legacy-dr9', 'DESI Legacy DR9 (DR8 coverage)', ['photometry'], '#5f86d6', 'legacy', LEGACY_DR8),
     ('des', 'DES DR2', ['surveys', 'photometry'], '#85c89a', 'extended', ['II/371/des_dr2']),
     # HSC PDR3: HEALPix order-11 cells of pdr3_wide/pdr3_dud.mosaic_hpx11, from the HSC CAS
-    # (notebooks/footprints, commit e1f0703, data/hscReleaseQuery.py).
+    # (notebooks/footprints/data/hscReleaseQuery.py).
     ('hsc', 'HSC PDR3', ['surveys', 'photometry'], '#72d0cf', 'combined', [
         'source:hsc_pdr3_wide_moc.fits', 'source:hsc_pdr3_dud_moc.fits']),
     # Cutouts: KiDS DR4.0 tiles. No MOC of the DR4 release exists; the KiDS DR4 source
@@ -72,7 +73,7 @@ SPECS = [
     ('kids', 'KiDS DR3', ['photometry'], '#c9606f', 'extended', ['II/347/kids_dr3']),
     ('rcslens', 'RCSLenS', ['surveys'], '#bd99df', 'extended', ['J/A+A/584/A44/table3']),
     ('cs82', 'CS82', ['surveys', 'photometry'], '#dfd283', 'extended', ['J/A+A/578/A79/tablea1']),
-    ('cfhtlens', 'CFHTLenS / CFHTLS', ['surveys', 'photometry'], '#eba56e', 'cfht', ['II/317/cfhtls_w', 'II/317/cfhtls_d']),
+    ('cfhtlens', 'CFHTLenS / CFHTLS', ['surveys', 'photometry'], '#eba56e', 'cfht', ['II/317/cfhtls_w']),
     # SDSS DR17 photometry and spectra; DR17 has no new imaging after DR16 (V/154).
     ('sdss', 'SDSS DR17 (DR16 coverage)', ['photometry', 'spectroscopy'], '#adb7c6', 'extended', ['V/154/sdss16']),
     ('delve', 'DELVE DR2', ['photometry'], '#dca1d3', 'raw', ['local:moc_delve_objects.fits']),
@@ -91,7 +92,6 @@ for sid, label, tables, color in [
     ('deep2', 'DEEP2 DR4', ['III/268/deep2all'], '#80baca'),
     # zCOSMOS-bright DR3 (20k); the group catalogue built from it gives the coverage.
     ('zcosmos', 'zCOSMOS DR3', ['J/ApJ/753/121/table5'], '#bd92ca'),
-    ('cnoc', 'CNOC2', ['J/ApJS/129/475/cnoc0223'], '#b1ba78'),
     ('ages', 'AGES', ['J/ApJS/200/8/table2'], '#87bfa6'),
     ('mgc', 'MGC', ['VII/240/mgczcat'], '#86a8df'),
     ('2mrs', '2MRS', ['J/ApJS/199/26/table3'], '#e1838a'),
@@ -101,6 +101,22 @@ for sid, label, tables, color in [
     SPECS.append((sid, label, ['spectroscopy'], color, 'combined' if len(tables) == 2 else 'extended', tables))
 SPECS.append(('vvds', 'VVDS', ['spectroscopy'], '#e0ca7e', 'vvds', [
     f'J/A+A/559/A14/{table}' for table in ('cdfsdeep', 'f02deep', 'f02udeep', 'f10wide', 'f14wide', 'f22wide')]))
+
+
+# CFHTLS Deep: the four 1 deg2 fields of the II/317 ReadMe; its VizieR MOC is incomplete.
+CFHTLS_DEEP = [('02:25:59', '-04:29:40'), ('10:00:28', '+02:23:30'),
+               ('14:19:27', '+52:40:56'), ('22:15:31', '-17:43:56')]
+
+
+def cfhtls_deep_moc(side=1.0, order=9):
+    mocs = []
+    for ra, dec in CFHTLS_DEEP:
+        centre = SkyCoord(ra, dec, unit=(u.hourangle, u.deg))
+        half = side / 2 / np.cos(centre.dec.radian)
+        corners = SkyCoord(centre.ra.deg + np.array([-half, half, half, -half]),
+                           centre.dec.deg + np.array([-1, -1, 1, 1]) * side / 2, unit='deg')
+        mocs.append(MOC.from_polygon_skycoord(corners, max_depth=order))
+    return mocs[0].union(*mocs[1:]).extended()
 
 
 def source_path(source, offline):
@@ -137,7 +153,7 @@ def combine(paths, operation):
     if operation in ('legacy', 'combined'):
         return mocs[0].extended().union(mocs[1].extended()).extended()
     if operation == 'cfht':
-        return mocs[0].extended().union(mocs[1].extended()).extended()
+        return mocs[0].extended().union(cfhtls_deep_moc()).extended()
     if operation == 'vvds':
         # Each of the six VVDS tables is extended before union, then once again.
         result = mocs[0].extended()
@@ -201,7 +217,7 @@ def main():
         print(f'{label}: {moc.sky_fraction:.6f} of sky, {pixels.sum()} displayed pixels', flush=True)
     manifest = dict(projection='Mollweide', frame='ICRS', width=WIDTH, height=HEIGHT,
                     generated_at=datetime.now(timezone.utc).isoformat(),
-                    source_notebook='notebooks/footprints/footprints.ipynb (commit e1f0703)', mocpy_version='0.20.0',
+                    source_notebook='notebooks/footprints/footprints.ipynb', mocpy_version='0.20.0',
                     visualization=dict(closing_radius_px=CLOSING_RADIUS, buffer_radius_px=BUFFER_RADIUS, gaussian_sigma_px=SMOOTHING_SIGMA),
                     note='Smoothed and buffered visualizations of survey MOCs; labels name the release used by the catalog, and the coverage drawn when it differs; source coverage statistics are unchanged. Not exact survey selection functions.',
                     layers=layers)

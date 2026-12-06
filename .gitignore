@@ -173,3 +173,8 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
+# Notebook outputs
+notebooks/proposals/mosaics/
+notebooks/image_processing/data/
+notebooks/minicourse/my_selection.csv
+.ruff_cache/

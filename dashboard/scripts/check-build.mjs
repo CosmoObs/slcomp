@@ -13,13 +13,13 @@ const manifest = JSON.parse(await readFile(`${directory}/footprints/manifest.jso
 const expectedLayerIds = [
   'legacy-dr10', 'legacy-dr9', 'des', 'hsc', 'kids-dr4', 'kids', 'rcslens', 'cs82', 'cfhtlens', 'sdss',
   'delve', 'gama', 'ozdes', 'wigglez', '2slaq', '2df', '6df', 'lamost',
-  'ssrs', 'lcrs', 'vipers', 'deep2', 'zcosmos', 'cnoc', 'ages', 'mgc',
+  'ssrs', 'lcrs', 'vipers', 'deep2', 'zcosmos', 'ages', 'mgc',
   '2mrs', 'pscz', 'cfa', 'vvds',
 ];
 assert.deepEqual(
   manifest.layers.map(layer => layer.id).sort(),
   expectedLayerIds.sort(),
-  'Footprint manifest must contain exactly the expected 30 layers',
+  'Footprint manifest must contain exactly the expected 29 layers',
 );
 for (const layer of manifest.layers) {
   for (const key of ['image', 'border']) {

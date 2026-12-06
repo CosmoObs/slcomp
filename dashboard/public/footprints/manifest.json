@@ -3,8 +3,8 @@
   "frame": "ICRS",
   "width": 2048,
   "height": 1024,
-  "generated_at": "2026-12-04T13:42:09.842789+00:00",
-  "source_notebook": "notebooks/footprints/footprints.ipynb (commit e1f0703)",
+  "generated_at": "2026-12-06T02:36:53.626132+00:00",
+  "source_notebook": "notebooks/footprints/footprints.ipynb",
   "mocpy_version": "0.20.0",
   "visualization": {
     "closing_radius_px": 12,
@@ -194,18 +194,14 @@
       "color": "#eba56e",
       "image": "cfhtlens.webp",
       "border": "cfhtlens-border.webp",
-      "displayed_pixels": 8798,
+      "displayed_pixels": 8897,
       "operation": "cfht",
       "moc_order": 11,
-      "sky_fraction": 0.003985087076822917,
+      "sky_fraction": 0.004027187824249268,
       "sources": [
         {
           "source": "II/317/cfhtls_w",
           "sha256": "08ee22720c75af4fa10abeef1ef41005be500f97220b4efded417b4cb30ae10b"
-        },
-        {
-          "source": "II/317/cfhtls_d",
-          "sha256": "491b1a9f49782aba7b20abcd4c8da20200403ec691f0766fd20abf6a4d4443ed"
         }
       ]
     },
@@ -491,26 +487,6 @@
         {
           "source": "J/ApJ/753/121/table5",
           "sha256": "084129fc58fed5e8c35fb824b5a22e5a5210cc73f3cee1007943ca8fa7e12833"
-        }
-      ]
-    },
-    {
-      "id": "cnoc",
-      "label": "CNOC2",
-      "groups": [
-        "spectroscopy"
-      ],
-      "color": "#b1ba78",
-      "image": "cnoc.webp",
-      "border": "cnoc-border.webp",
-      "displayed_pixels": 90,
-      "operation": "extended",
-      "moc_order": 11,
-      "sky_fraction": 1.5556812286376953e-05,
-      "sources": [
-        {
-          "source": "J/ApJS/129/475/cnoc0223",
-          "sha256": "acfc9fd50c2ca529e8a861cd6c689f7cb057b999ee51508df8b9e65b2ffff1ae"
         }
       ]
     },

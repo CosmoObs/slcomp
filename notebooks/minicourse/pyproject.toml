@@ -21,8 +21,7 @@ dependencies = [
     "pyvo",
     "scipy",
     "requests",
-    "minio",            # S3 object storage
-    "psycopg2-binary",  # PostgreSQL client
+    "minio",
 ]
 
 [dependency-groups]

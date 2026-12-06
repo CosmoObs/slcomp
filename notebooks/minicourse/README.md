@@ -50,7 +50,7 @@ The kernel appears as **Python (LaStBeRu)** in any Jupyter installation and in V
 <details>
 <summary>Alternative: conda</summary>
 
-Besides the Python packages, `environment.yml` installs the MinIO server and client and PostgreSQL. With [Miniforge](https://conda-forge.org/download/):
+`environment.yml` installs the same packages with conda. With [Miniforge](https://conda-forge.org/download/):
 
 ```bash
 conda env create -f environment.yml
@@ -65,19 +65,18 @@ To remove the kernel later: `jupyter kernelspec uninstall lastberu`.
 
 ## Notebooks
 
-| # | Notebook | Content | Runs where |
-|---|---|---|---|
-| 1 | [`01_building_the_catalog.ipynb`](01_building_the_catalog.ipynb) | Following the Cosmic Horseshoe through the pipeline: extracting a literature table, merging records, cross-matching with SDSS and Legacy Surveys, cutouts | Anywhere |
-| 2 | [`02_accessing_the_data.ipynb`](02_accessing_the_data.ipynb) | Where the data live (MinIO), the tables, and a selection for a science case with images | Anywhere |
-| 3 | [`03_contributing.ipynb`](03_contributing.ipynb) | Adding a catalog, the git workflow, reporting corrections, finding bugs | Anywhere |
-| 4 | [`04_relational_database.ipynb`](04_relational_database.ipynb) | The PostgreSQL model of the next release (records ↔ systems) | Demonstration on `che.cbpf.br` |
+| # | Notebook | Content |
+|---|---|---|
+| 1 | [`01_building_the_catalog.ipynb`](01_building_the_catalog.ipynb) | Following the Cosmic Horseshoe through the pipeline: extracting a literature table, records and systems, cross-matching with SDSS and DESI Legacy, cutouts |
+| 2 | [`02_accessing_the_data.ipynb`](02_accessing_the_data.ipynb) | Where the data live (S3 bucket on RustFS), the tables, and a selection for a science case with images |
+| 3 | [`03_contributing.ipynb`](03_contributing.ipynb) | Adding a catalog, the git workflow, reporting corrections, finding bugs |
 
 ## Links
 
 * Dashboard: <https://cosmoobs.github.io/slcomp>
 * Public repository: <https://github.com/CosmoObs/slcomp>
+* Data bucket web console (user `slcomp`, password `slcomp@data`): <https://3t611xfvhvp2.share.zrok.io/rustfs/console/>
 * Development repository (private, ask for access): <https://github.com/CosmoObs/slcomp-dev>
 * Article: [arXiv:2509.09798](https://arxiv.org/abs/2509.09798)
 * SDSS SkyServer SQL Search: <https://skyserver.sdss.org/dr18/SearchTools/sql>
-* Legacy Surveys sky viewer: <https://www.legacysurvey.org/viewer>
-* Astro Data Lab XMatch: <https://datalab.noirlab.edu/xmatch.php>
+* DESI Legacy sky viewer: <https://www.legacysurvey.org/viewer>
